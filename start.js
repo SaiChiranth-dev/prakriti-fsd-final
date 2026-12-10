@@ -113,6 +113,13 @@ function getPythonCandidates() {
     add(process.env.PYTHON_BIN);
   }
 
+  if (process.env.VIRTUAL_ENV) {
+    const activeVenvExe = getVenvPythonPath(process.env.VIRTUAL_ENV);
+    if (fs.existsSync(activeVenvExe)) {
+      add(activeVenvExe);
+    }
+  }
+
   const venvDirs = [
     path.join(RAG_DIR, '.venv'),
     path.join(RAG_DIR, 'venv'),
@@ -158,7 +165,7 @@ function testPythonPackages(candidate) {
   const res = spawnSync(
     candidate.cmd,
     [...candidate.prefixArgs, '-c', PYTHON_IMPORT_CHECK],
-    { encoding: 'utf8', windowsHide: true, timeout: 15000 }
+    { encoding: 'utf8', windowsHide: true, timeout: 60000 }
   );
   return res.status === 0 && (res.stdout || '').trim() === 'ok';
 }

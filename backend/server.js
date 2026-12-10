@@ -12,8 +12,46 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const FRONTEND_DIR = path.join(__dirname, '..', 'Frontend');
 
-app.use(cors());
-app.use(express.json());
+const ALLOWED_ORIGINS = (
+  process.env.CORS_ORIGINS || `http://localhost:${PORT},http://127.0.0.1:${PORT}`
+)
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+app.set('trust proxy', 1);
+
+// Basic HTTP security headers
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+
+  if (
+    process.env.NODE_ENV === 'production' &&
+    process.env.ENFORCE_HTTPS === 'true' &&
+    req.protocol !== 'https'
+  ) {
+    return res.status(403).json({ message: 'HTTPS is required in production.' });
+  }
+  return next();
+});
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Allow same-origin / non-browser requests with no Origin header, or explicitly allowed origins
+      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin not allowed by CORS'));
+    },
+    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Gemini-Api-Key'],
+  })
+);
+
+app.use(express.json({ limit: '100kb' }));
 
 // Reject API calls cleanly if MongoDB is disconnected
 app.use('/api', (req, res, next) => {

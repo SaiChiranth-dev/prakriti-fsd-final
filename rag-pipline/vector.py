@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 PRAKRITI Dual-Store RAG Vector & Document Manager
-1. Admin Knowledge Base (rag-pipline/knowledge_base/):
-   General instructions uploaded only by admins; indexed in rag-pipline/chroma_db/
-   and applied across every chat.
-2. User Chat Documents (rag-pipline/chat_documents/):
+1. Shared Global System Prompt (rag-pipline/knowledge_base/system-wide-prompt.txt):
+   Authoritative system-level instructions loaded directly for ALL generation providers.
+   Excluded from vector chunking/retrieval so uploaded papers cannot override it.
+2. Shared Knowledge Base Documents (rag-pipline/knowledge_base/):
+   Research papers and reference documents indexed in rag-pipline/chroma_db/
+   and retrieved identically for both Local Model and Gemini providers.
+3. User Chat Documents (rag-pipline/chat_documents/):
    User-uploaded .pdf, .txt, .docx files processed first, then persisted alongside
    an SQLite metadata database (chat_documents.db) and ChromaDB (chat_documents/chroma_db/)
    storing only successfully processed files.
@@ -31,8 +34,11 @@ from pypdf import PdfReader
 
 BASE_DIR = Path(__file__).resolve().parent
 
-# 1. Admin-only general instructions knowledge base
+# 1. Shared Knowledge Base & Authoritative Global System Prompt
 KNOWLEDGE_BASE_DIR = BASE_DIR / "knowledge_base"
+SYSTEM_WIDE_PROMPT_FILENAME = "system-wide-prompt.txt"
+SYSTEM_WIDE_PROMPT_PATH = KNOWLEDGE_BASE_DIR / SYSTEM_WIDE_PROMPT_FILENAME
+
 KB_CHROMA_DIR = BASE_DIR / "chroma_db"
 KB_MANIFEST_PATH = KB_CHROMA_DIR / "manifest.json"
 KB_COLLECTION_NAME = "prakriti_general_instructions"
@@ -50,10 +56,20 @@ EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text:latest")
 
 _kb_lock = threading.Lock()
 _chat_lock = threading.Lock()
+_prompt_lock = threading.Lock()
 
 _kb_client: chromadb.PersistentClient | None = None
 _chat_client: chromadb.PersistentClient | None = None
 _embeddings: OllamaEmbeddings | None = None
+_prompt_cache: dict[str, Any] = {
+    "mtime_ns": None,
+    "size": None,
+    "content": None,
+}
+
+
+class SystemPromptUnavailableError(RuntimeError):
+    """Raised when system-wide-prompt.txt is missing, unreadable, or empty."""
 
 
 def ensure_directories() -> None:
@@ -86,6 +102,61 @@ def _init_chat_sqlite() -> None:
         conn.commit()
 
 
+def load_system_wide_prompt(force_reload: bool = False) -> str:
+    """
+    Load the authoritative global system prompt from
+    rag-pipline/knowledge_base/system-wide-prompt.txt.
+
+    Uses mtime_ns + size caching to avoid unnecessary repeated disk reads while
+    automatically picking up modifications on the next request.
+    Raises SystemPromptUnavailableError explicitly if missing, unreadable, or empty.
+    """
+    with _prompt_lock:
+        prompt_path = SYSTEM_WIDE_PROMPT_PATH.resolve()
+        try:
+            if not prompt_path.exists() or not prompt_path.is_file():
+                _prompt_cache.update({"mtime_ns": None, "size": None, "content": None})
+                raise SystemPromptUnavailableError("Global system prompt unavailable.")
+            stat = prompt_path.stat()
+        except SystemPromptUnavailableError:
+            raise
+        except OSError as exc:
+            _prompt_cache.update({"mtime_ns": None, "size": None, "content": None})
+            raise SystemPromptUnavailableError("Global system prompt unavailable.") from exc
+
+        if (
+            not force_reload
+            and _prompt_cache["content"] is not None
+            and _prompt_cache["mtime_ns"] == stat.st_mtime_ns
+            and _prompt_cache["size"] == stat.st_size
+        ):
+            return _prompt_cache["content"]
+
+        try:
+            raw_text = prompt_path.read_text(encoding="utf-8-sig").strip()
+        except OSError as exc:
+            _prompt_cache.update({"mtime_ns": None, "size": None, "content": None})
+            raise SystemPromptUnavailableError("Global system prompt unavailable.") from exc
+        except UnicodeDecodeError as exc:
+            _prompt_cache.update({"mtime_ns": None, "size": None, "content": None})
+            raise SystemPromptUnavailableError("Global system prompt unavailable.") from exc
+
+        if not raw_text:
+            _prompt_cache.update({"mtime_ns": None, "size": None, "content": None})
+            raise SystemPromptUnavailableError("Global system prompt unavailable.")
+
+        _prompt_cache["mtime_ns"] = stat.st_mtime_ns
+        _prompt_cache["size"] = stat.st_size
+        _prompt_cache["content"] = raw_text
+        return raw_text
+
+
+def clear_system_prompt_cache() -> None:
+    """Clear the cached system-wide prompt so the next call reads from disk."""
+    with _prompt_lock:
+        _prompt_cache.update({"mtime_ns": None, "size": None, "content": None})
+
+
 def get_embeddings() -> OllamaEmbeddings:
     """Return a singleton OllamaEmbeddings instance."""
     global _embeddings
@@ -98,7 +169,7 @@ def get_embeddings() -> OllamaEmbeddings:
 
 
 def get_kb_collection():
-    """Return the ChromaDB collection for admin general-instruction documents."""
+    """Return the ChromaDB collection for shared knowledge-base research documents."""
     global _kb_client
     ensure_directories()
     if _kb_client is None:
@@ -284,8 +355,18 @@ def _embed_and_add(collection, docs: list[str], metas: list[dict[str, Any]], ids
 
 
 # ==============================================================================
-# 1. ADMIN KNOWLEDGE BASE (General Instructions for Every Chat)
+# 1. SHARED KNOWLEDGE BASE DOCUMENTS (Research Papers & Reference Docs)
+#    Note: system-wide-prompt.txt is explicitly excluded from vector chunking
+#    and loaded directly as trusted system instructions via load_system_wide_prompt().
 # ==============================================================================
+
+def _is_kb_reference_file(path: Path) -> bool:
+    return (
+        path.is_file()
+        and path.suffix.lower() in SUPPORTED_EXTENSIONS
+        and path.name.lower() != SYSTEM_WIDE_PROMPT_FILENAME
+    )
+
 
 def _index_kb_file(file_path: Path, collection) -> dict[str, Any]:
     filename = file_path.name
@@ -314,7 +395,8 @@ def _index_kb_file(file_path: Path, collection) -> dict[str, Any]:
 
 def sync_knowledge_base(force: bool = False) -> dict[str, Any]:
     """
-    Sync admin general-instruction files in rag-pipline/knowledge_base/ with ChromaDB.
+    Sync research papers & reference documents in rag-pipline/knowledge_base/
+    with ChromaDB (excluding system-wide-prompt.txt).
     """
     with _kb_lock:
         ensure_directories()
@@ -324,7 +406,7 @@ def sync_knowledge_base(force: bool = False) -> dict[str, Any]:
         disk_files = {
             p.name: p
             for p in sorted(KNOWLEDGE_BASE_DIR.iterdir())
-            if p.is_file() and p.suffix.lower() in SUPPORTED_EXTENSIONS
+            if _is_kb_reference_file(p)
         }
 
         added_or_updated: list[str] = []
@@ -374,8 +456,12 @@ def sync_knowledge_base(force: bool = False) -> dict[str, Any]:
 
 
 def ingest_admin_knowledge_base_file(filename: str, content: bytes) -> dict[str, Any]:
-    """Admin-only upload into rag-pipline/knowledge_base/."""
+    """Admin-only upload of research/reference documents into rag-pipline/knowledge_base/."""
     clean_name = sanitize_filename(filename)
+    if clean_name.lower() == SYSTEM_WIDE_PROMPT_FILENAME:
+        raise ValueError(
+            f"'{SYSTEM_WIDE_PROMPT_FILENAME}' cannot be overwritten via document upload."
+        )
     if not content:
         raise ValueError("Uploaded file is empty.")
 
@@ -404,7 +490,10 @@ def ingest_admin_knowledge_base_file(filename: str, content: bytes) -> dict[str,
 
 
 def list_knowledge_base_documents() -> list[dict[str, Any]]:
-    """Return metadata for admin general-instruction documents in knowledge_base/."""
+    """
+    Return metadata for indexed knowledge-base documents (research papers/guides).
+    Never exposes system-wide-prompt.txt.
+    """
     sync_knowledge_base()
     manifest = _load_kb_manifest()
     return [
@@ -415,41 +504,23 @@ def list_knowledge_base_documents() -> list[dict[str, Any]]:
             "size": info.get("size", 0),
         }
         for name, info in sorted(manifest.items())
+        if name.lower() != SYSTEM_WIDE_PROMPT_FILENAME
     ]
 
 
-def get_general_instructions(query: str, top_k: int = 5) -> list[dict[str, Any]]:
+def retrieve_knowledge_base_documents(query: str, top_k: int = 5) -> list[dict[str, Any]]:
     """
-    Retrieve admin general instructions from knowledge_base/ for every chat.
-    If the knowledge base has <= 8 chunks total, all chunks are returned so every
-    general instruction applies to every chat; otherwise the top_k most relevant
-    instruction chunks are retrieved.
+    Retrieve the top_k most relevant excerpts from research papers and reference
+    documents in knowledge_base/ using vector similarity search.
     """
+    clean_query = (query or "").strip()
+    if not clean_query:
+        return []
+
     sync_knowledge_base()
     collection = get_kb_collection()
     count = collection.count()
     if count == 0:
-        return []
-
-    if count <= 8:
-        all_data = collection.get(include=["documents", "metadatas"])
-        docs = all_data.get("documents") or []
-        metas = all_data.get("metadatas") or []
-        items = [
-            {
-                "source": (meta or {}).get("source", "unknown"),
-                "page": (meta or {}).get("page"),
-                "chunk_index": (meta or {}).get("chunk_index", 0),
-                "content": doc_text,
-                "distance": None,
-            }
-            for doc_text, meta in zip(docs, metas)
-        ]
-        items.sort(key=lambda x: (x["source"], x["chunk_index"]))
-        return items
-
-    clean_query = (query or "").strip()
-    if not clean_query:
         return []
 
     embedder = get_embeddings()
@@ -474,6 +545,11 @@ def get_general_instructions(query: str, top_k: int = 5) -> list[dict[str, Any]]
         }
         for doc_text, meta, dist in zip(docs, metas, distances)
     ]
+
+
+# Backwards-compatible alias
+def get_general_instructions(query: str, top_k: int = 5) -> list[dict[str, Any]]:
+    return retrieve_knowledge_base_documents(query, top_k=top_k)
 
 
 # ==============================================================================
@@ -539,7 +615,6 @@ def process_and_store_chat_document(
                         metadatas=batch_metas,
                     )
             except Exception:
-                # Roll back partial chunks if embedding/DB insert fails
                 collection.delete(where={"$and": [{"user_id": safe_uid}, {"source": clean_name}]})
                 raise
 
@@ -695,3 +770,20 @@ def retrieve_chat_documents(
         }
         for doc_text, meta, dist in zip(docs, metas, distances)
     ]
+
+
+def retrieve_shared_rag_context(
+    query: str,
+    user_id: str | None = "default",
+    top_k: int = 5,
+) -> dict[str, list[dict[str, Any]]]:
+    """
+    Shared retrieval pipeline used identically by all generation providers.
+    Returns retrieved excerpts from both:
+    - knowledge_base (research papers & reference documents)
+    - chat_documents (user-uploaded documents)
+    """
+    return {
+        "knowledge_base_chunks": retrieve_knowledge_base_documents(query, top_k=top_k),
+        "chat_document_chunks": retrieve_chat_documents(query, user_id=user_id, top_k=top_k),
+    }

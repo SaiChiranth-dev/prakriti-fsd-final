@@ -20,6 +20,9 @@
             display: flex;
             flex-direction: column;
         }
+        .hidden {
+            display: none !important;
+        }
         header {
             background: #174d32;
             color: white;
@@ -121,6 +124,167 @@
             opacity: 0.6;
             cursor: not-allowed;
         }
+
+        /* New Chat Session Setup Screen */
+        .new-chat-screen {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .setup-card {
+            background: #ffffff;
+            border: 1px solid #d7e4d7;
+            border-radius: 14px;
+            padding: 28px;
+            width: 100%;
+            max-width: 600px;
+            color: #1d3527;
+        }
+        .setup-card h2 {
+            color: #174d32;
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        .setup-subtitle {
+            font-size: 14px;
+            color: #5b6d60;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+        .provider-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 560px) {
+            .provider-options {
+                grid-template-columns: 1fr;
+            }
+        }
+        .provider-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            border: 2px solid #d7e4d7;
+            background: #f9fbf9;
+            border-radius: 10px;
+            padding: 14px;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .provider-option:hover {
+            border-color: #246b45;
+        }
+        .provider-option.selected {
+            border-color: #174d32;
+            background: #e7f0e7;
+        }
+        .provider-option input[type="radio"] {
+            margin-top: 3px;
+            accent-color: #174d32;
+        }
+        .provider-option-title {
+            font-weight: bold;
+            font-size: 15px;
+            color: #174d32;
+            margin-bottom: 4px;
+        }
+        .provider-option-desc {
+            font-size: 12px;
+            color: #5b6d60;
+            line-height: 1.4;
+        }
+        .gemini-panel {
+            background: #f4f7f3;
+            border: 1px solid #d0dfd0;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+        .gemini-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .gemini-panel-header label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #174d32;
+        }
+        .gemini-studio-link {
+            font-size: 13px;
+            font-weight: bold;
+            color: #174d32;
+            text-decoration: underline;
+        }
+        .gemini-studio-link:hover {
+            color: #246b45;
+        }
+        .key-input-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .key-input-row input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #bfd1bf;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #ffffff;
+            outline: none;
+        }
+        .key-input-row input:focus {
+            border-color: #174d32;
+        }
+        .toggle-key-btn {
+            border: 1px solid #174d32;
+            background: #ffffff;
+            color: #174d32;
+            padding: 0 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .toggle-key-btn:hover {
+            background: #dceedd;
+        }
+        .byok-notice {
+            font-size: 12px;
+            color: #315d42;
+            line-height: 1.45;
+        }
+        .setup-error {
+            font-size: 13px;
+            color: #9f2d2d;
+            margin-bottom: 12px;
+            min-height: 18px;
+        }
+        .start-chat-btn {
+            width: 100%;
+            padding: 13px 20px;
+            border: none;
+            border-radius: 10px;
+            background: #174d32;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .start-chat-btn:hover {
+            background: #246b45;
+        }
+
+        /* Active Chat View */
         .chat-area {
             flex: 1;
             padding: 30px;
@@ -136,13 +300,27 @@
             max-width: 600px;
         }
         .welcome h2 {
-            font-size: 30px;
-            margin-bottom: 12px;
+            font-size: 28px;
+            margin-bottom: 10px;
         }
         .welcome p {
-            font-size: 16px;
+            font-size: 15px;
             color: #66776a;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
+        }
+        .load-history-btn {
+            margin-top: 10px;
+            border: 1px solid #174d32;
+            background: #ffffff;
+            color: #174d32;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .load-history-btn:hover {
+            background: #dceedd;
         }
         .message {
             padding: 14px 18px;
@@ -269,13 +447,18 @@
             gap: 10px;
             flex-wrap: wrap;
         }
-        .user-badge {
+        .user-badge,
+        .provider-badge {
             font-size: 13px;
             font-weight: normal;
             background: rgba(255, 255, 255, 0.14);
             padding: 6px 12px;
             border-radius: 999px;
             color: #e7f0e7;
+        }
+        .provider-badge {
+            background: #246b45;
+            font-weight: bold;
         }
         .header-btn {
             border: none;
@@ -290,6 +473,12 @@
         }
         .header-btn:hover {
             background: #315d42;
+        }
+        .end-chat-btn {
+            background: #b5651d;
+        }
+        .end-chat-btn:hover {
+            background: #9a5315;
         }
         .logout-btn {
             background: #9f2d2d;
@@ -374,557 +563,881 @@
         <span>🌿 PRAKRITI — Factory Portal</span>
         <div class="header-actions">
             <span class="user-badge" id="userBadge">Loading profile...</span>
-            <button type="button" class="header-btn" id="clearChatBtn">Clear Chat</button>
-            <a href="index.html" class="back-button">← Back to Home</a>
+            <span class="provider-badge hidden" id="activeProviderBadge"></span>
+            <button type="button" class="header-btn end-chat-btn hidden" id="endChatBtn">End Chat</button>
+            <button type="button" class="header-btn hidden" id="clearChatBtn">Clear Saved Local Chats</button>
+            <a href="index.html" class="back-button" id="backHomeLink">← Back to Home</a>
             <button type="button" class="header-btn logout-btn" id="logoutBtn">Logout</button>
         </div>
     </header>
+
     <div class="kb-bar">
         <div class="kb-info">
             <strong>Chat Documents:</strong>
             <span id="kbCountLabel">Checking...</span>
             <div class="kb-docs-list" id="kbDocsList"></div>
-            <span class="kb-admin-badge" id="adminKbLabel">Admin Instructions: 0 active</span>
+            <span class="kb-admin-badge" id="adminKbLabel">Shared Knowledge Base: 0 docs</span>
         </div>
         <button type="button" class="kb-upload-btn" id="kbUploadBtn">+ Upload Document (.pdf, .txt, .docx)</button>
     </div>
-    <div class="chat-area" id="chatArea">
-        <div class="welcome" id="welcome">
-            <h2>Welcome to PRAKRITI</h2>
-            <p>Ask questions about your factory, pollution, calculations, and sustainable alternatives.</p>
-            <p>Click <strong>+</strong> below to upload <strong>.pdf</strong>, <strong>.txt</strong>, or <strong>.docx</strong> files into your processed chat documents.</p>
+
+    <!-- New Chat Setup Screen -->
+    <section class="new-chat-screen" id="newChatScreen">
+        <div class="setup-card">
+            <h2>Start a New Chat</h2>
+            <p class="setup-subtitle">
+                Select a generation provider for this session. Both providers apply PRAKRITI's shared global guidelines and retrieve from the same knowledge base and uploaded documents.
+            </p>
+
+            <div class="provider-options" role="radiogroup" aria-label="Generation Provider">
+                <label class="provider-option selected" id="localOptionCard">
+                    <input type="radio" name="providerChoice" value="local" checked>
+                    <div>
+                        <div class="provider-option-title">Local Model</div>
+                        <div class="provider-option-desc">Runs locally via Ollama (Qwen 2.5). No external API key required.</div>
+                    </div>
+                </label>
+                <label class="provider-option" id="geminiOptionCard">
+                    <input type="radio" name="providerChoice" value="gemini">
+                    <div>
+                        <div class="provider-option-title">Google Gemini API</div>
+                        <div class="provider-option-desc">Bring Your Own Key (BYOK) for this session only.</div>
+                    </div>
+                </label>
+            </div>
+
+            <div class="gemini-panel hidden" id="geminiConfigPanel">
+                <div class="gemini-panel-header">
+                    <label for="geminiKeyInput">Gemini API Key</label>
+                    <a class="gemini-studio-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get API Key (Google AI Studio) ↗</a>
+                </div>
+                <div class="key-input-row">
+                    <input
+                        type="password"
+                        id="geminiKeyInput"
+                        placeholder="Paste your Gemini API key"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                    >
+                    <button type="button" class="toggle-key-btn" id="toggleKeyVisibilityBtn">Show</button>
+                </div>
+                <p class="byok-notice">
+                    <strong>BYOK &amp; Temporary Key Notice:</strong> You are supplying your own Gemini API key. It is held only in temporary page memory for this active session and sent in request headers to the PRAKRITI backend for processing. It is never stored in browser storage, cookies, or databases, and is cleared when you click <strong>End Chat</strong>, refresh, or close this tab.
+                </p>
+            </div>
+
+            <div class="setup-error" id="newChatError"></div>
+            <button type="button" class="start-chat-btn" id="startChatBtn">Start Chat →</button>
         </div>
-    </div>
-    <div class="bottom-area">
+    </section>
+
+    <!-- Active Chat Area -->
+    <div class="chat-area hidden" id="chatArea"></div>
+    <div class="bottom-area hidden" id="bottomArea">
         <div class="chat-status" id="chatStatus"></div>
         <div class="chat-box">
             <input type="file" id="docUploadInput" accept=".pdf,.txt,.docx" multiple hidden>
             <button class="plus-button" id="uploadPlusBtn" type="button" title="Upload .pdf, .txt, or .docx document">+</button>
-            <textarea id="messageInput" placeholder="Ask PRAKRITI anything (powered by Qwen 2.5 RAG)..."></textarea>
-            <button class="send-button" id="sendButton" type="button" onclick="sendMessage()">Send</button>
+            <textarea id="messageInput" placeholder="Ask PRAKRITI anything..."></textarea>
+            <button class="send-button" id="sendButton" type="button">Send</button>
         </div>
     </div>
+
     <script src="auth.js"></script>
     <script>
-        const chatArea = document.getElementById("chatArea");
-        const messageInput = document.getElementById("messageInput");
-        const sendButton = document.getElementById("sendButton");
-        const chatStatus = document.getElementById("chatStatus");
-        const userBadge = document.getElementById("userBadge");
-        const docUploadInput = document.getElementById("docUploadInput");
-        const uploadPlusBtn = document.getElementById("uploadPlusBtn");
-        const kbUploadBtn = document.getElementById("kbUploadBtn");
-        const kbCountLabel = document.getElementById("kbCountLabel");
-        const kbDocsList = document.getElementById("kbDocsList");
-        const adminKbLabel = document.getElementById("adminKbLabel");
+        (function initPrakritiPortal() {
+            const newChatScreen = document.getElementById("newChatScreen");
+            const localOptionCard = document.getElementById("localOptionCard");
+            const geminiOptionCard = document.getElementById("geminiOptionCard");
+            const providerRadios = document.querySelectorAll('input[name="providerChoice"]');
+            const geminiConfigPanel = document.getElementById("geminiConfigPanel");
+            const geminiKeyInput = document.getElementById("geminiKeyInput");
+            const toggleKeyVisibilityBtn = document.getElementById("toggleKeyVisibilityBtn");
+            const newChatError = document.getElementById("newChatError");
+            const startChatBtn = document.getElementById("startChatBtn");
 
-        const ALLOWED_EXTENSIONS = [".pdf", ".txt", ".docx"];
+            const chatArea = document.getElementById("chatArea");
+            const bottomArea = document.getElementById("bottomArea");
+            const messageInput = document.getElementById("messageInput");
+            const sendButton = document.getElementById("sendButton");
+            const chatStatus = document.getElementById("chatStatus");
+            const userBadge = document.getElementById("userBadge");
+            const activeProviderBadge = document.getElementById("activeProviderBadge");
+            const endChatBtn = document.getElementById("endChatBtn");
+            const clearChatBtn = document.getElementById("clearChatBtn");
+            const backHomeLink = document.getElementById("backHomeLink");
+            const logoutBtn = document.getElementById("logoutBtn");
 
-        function setStatus(message, type = "error") {
-            chatStatus.textContent = message || "";
-            chatStatus.className = type === "info" ? "chat-status info" : "chat-status";
-        }
+            const docUploadInput = document.getElementById("docUploadInput");
+            const uploadPlusBtn = document.getElementById("uploadPlusBtn");
+            const kbUploadBtn = document.getElementById("kbUploadBtn");
+            const kbCountLabel = document.getElementById("kbCountLabel");
+            const kbDocsList = document.getElementById("kbDocsList");
+            const adminKbLabel = document.getElementById("adminKbLabel");
 
-        function escapeHtml(text) {
-            return String(text)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#39;");
-        }
+            const ALLOWED_EXTENSIONS = [".pdf", ".txt", ".docx"];
 
-        function applyInlineMarkdown(escapedLine) {
-            return escapedLine
-                .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-                .replace(/__(.+?)__/g, "<strong>$1</strong>")
-                .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>");
-        }
+            // Strictly in-memory session state (never stored in localStorage, sessionStorage, cookies, or IndexedDB)
+            const sessionState = {
+                active: false,
+                sessionId: 0,
+                provider: "local",
+                geminiApiKey: "",
+                messages: [],
+                inFlightController: null,
+                isGenerating: false,
+            };
 
-        function formatMarkdownWithLatex(rawText) {
-            const codeBlocks = [];
-            const inlineCodes = [];
-            const mathBlocks = [];
-
-            let text = String(rawText || "").replace(/\r\n/g, "\n");
-
-            // 1. Protect fenced code blocks
-            text = text.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_m, _lang, code) => {
-                const idx = codeBlocks.length;
-                codeBlocks.push(`<pre><code>${escapeHtml(code.replace(/\n$/, ""))}</code></pre>`);
-                return `@@CODEBLOCK_${idx}@@`;
-            });
-
-            // 2. Protect inline code
-            text = text.replace(/`([^`\n]+)`/g, (_m, code) => {
-                const idx = inlineCodes.length;
-                inlineCodes.push(`<code>${escapeHtml(code)}</code>`);
-                return `@@INLINECODE_${idx}@@`;
-            });
-
-            // 3. Protect LaTeX display math ($$...$$ and \[...\])
-            text = text.replace(/\$\$([\s\S]+?)\$\$/g, (match) => {
-                const idx = mathBlocks.length;
-                mathBlocks.push(escapeHtml(match));
-                return `@@MATH_${idx}@@`;
-            });
-            text = text.replace(/\\\[([\s\S]+?)\\\]/g, (match) => {
-                const idx = mathBlocks.length;
-                mathBlocks.push(escapeHtml(match));
-                return `@@MATH_${idx}@@`;
-            });
-
-            // 4. Protect LaTeX inline math (\(...\) and $...$)
-            text = text.replace(/\\\(([\s\S]+?)\\\)/g, (match) => {
-                const idx = mathBlocks.length;
-                mathBlocks.push(escapeHtml(match));
-                return `@@MATH_${idx}@@`;
-            });
-            text = text.replace(/(^|[^\\])\$(\S(?:[^\n$]*?\S)?)\$/g, (_m, prefix, body) => {
-                const idx = mathBlocks.length;
-                mathBlocks.push(escapeHtml(`$${body}$`));
-                return `${prefix}@@MATH_${idx}@@`;
-            });
-
-            // 5. Escape remaining HTML
-            text = escapeHtml(text);
-
-            // 6. Block-level Markdown rendering
-            const lines = text.split("\n");
-            const htmlParts = [];
-            let i = 0;
-
-            while (i < lines.length) {
-                const line = lines[i];
-                const trimmed = line.trim();
-
-                if (!trimmed) {
-                    i += 1;
-                    continue;
-                }
-
-                // Standalone protected code block
-                if (/^@@CODEBLOCK_\d+@@$/.test(trimmed)) {
-                    htmlParts.push(trimmed);
-                    i += 1;
-                    continue;
-                }
-
-                // Horizontal rule
-                if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
-                    htmlParts.push("<hr>");
-                    i += 1;
-                    continue;
-                }
-
-                // Headings
-                const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
-                if (headingMatch) {
-                    const level = headingMatch[1].length;
-                    htmlParts.push(`<h${level}>${applyInlineMarkdown(headingMatch[2])}</h${level}>`);
-                    i += 1;
-                    continue;
-                }
-
-                // Blockquote
-                if (trimmed.startsWith("&gt; ")) {
-                    const quoteLines = [];
-                    while (i < lines.length && lines[i].trim().startsWith("&gt; ")) {
-                        quoteLines.push(applyInlineMarkdown(lines[i].trim().slice(5)));
-                        i += 1;
-                    }
-                    htmlParts.push(`<blockquote>${quoteLines.join("<br>")}</blockquote>`);
-                    continue;
-                }
-
-                // Markdown table
-                if (
-                    trimmed.includes("|") &&
-                    i + 1 < lines.length &&
-                    /^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/.test(lines[i + 1])
-                ) {
-                    const parseRow = (rowStr) =>
-                        rowStr
-                            .trim()
-                            .replace(/^\|/, "")
-                            .replace(/\|$/, "")
-                            .split("|")
-                            .map((cell) => applyInlineMarkdown(cell.trim()));
-
-                    const headers = parseRow(trimmed);
-                    i += 2; // skip header and separator
-                    const bodyRows = [];
-                    while (i < lines.length && lines[i].trim().includes("|")) {
-                        bodyRows.push(parseRow(lines[i]));
-                        i += 1;
-                    }
-                    const thead = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead>`;
-                    const tbody = bodyRows.length
-                        ? `<tbody>${bodyRows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>`
-                        : "";
-                    htmlParts.push(`<table>${thead}${tbody}</table>`);
-                    continue;
-                }
-
-                // Unordered list
-                if (/^[-*]\s+/.test(trimmed)) {
-                    const items = [];
-                    while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
-                        items.push(`<li>${applyInlineMarkdown(lines[i].trim().replace(/^[-*]\s+/, ""))}</li>`);
-                        i += 1;
-                    }
-                    htmlParts.push(`<ul>${items.join("")}</ul>`);
-                    continue;
-                }
-
-                // Ordered list
-                if (/^\d+\.\s+/.test(trimmed)) {
-                    const items = [];
-                    while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-                        items.push(`<li>${applyInlineMarkdown(lines[i].trim().replace(/^\d+\.\s+/, ""))}</li>`);
-                        i += 1;
-                    }
-                    htmlParts.push(`<ol>${items.join("")}</ol>`);
-                    continue;
-                }
-
-                // Paragraph (collect until blank line or next block)
-                const paraLines = [];
-                while (
-                    i < lines.length &&
-                    lines[i].trim() !== "" &&
-                    !/^(#{1,4}\s+|[-*]\s+|\d+\.\s+|&gt;\s+|(-{3,}|\*{3,})$|@@CODEBLOCK_\d+@@$)/.test(lines[i].trim())
-                ) {
-                    paraLines.push(applyInlineMarkdown(lines[i].trim()));
-                    i += 1;
-                }
-                htmlParts.push(`<p>${paraLines.join("<br>")}</p>`);
+            function getSelectedProviderChoice() {
+                const checked = document.querySelector('input[name="providerChoice"]:checked');
+                return checked ? checked.value : "local";
             }
 
-            let html = htmlParts.join("");
-
-            // 7. Restore protected math, inline code, and code blocks
-            html = html.replace(/@@MATH_(\d+)@@/g, (_m, idx) => mathBlocks[Number(idx)] || "");
-            html = html.replace(/@@INLINECODE_(\d+)@@/g, (_m, idx) => inlineCodes[Number(idx)] || "");
-            html = html.replace(/@@CODEBLOCK_(\d+)@@/g, (_m, idx) => codeBlocks[Number(idx)] || "");
-
-            return html;
-        }
-
-        function renderLatexInElement(el) {
-            if (typeof renderMathInElement === "function") {
-                renderMathInElement(el, {
-                    delimiters: [
-                        { left: "$$", right: "$$", display: true },
-                        { left: "\\[", right: "\\]", display: true },
-                        { left: "$", right: "$", display: false },
-                        { left: "\\(", right: "\\)", display: false },
-                    ],
-                    throwOnError: false,
-                });
-            }
-        }
-
-        function showWelcome() {
-            if (!document.getElementById("welcome")) {
-                const welcomeDiv = document.createElement("div");
-                welcomeDiv.className = "welcome";
-                welcomeDiv.id = "welcome";
-                welcomeDiv.innerHTML = `
-                    <h2>Welcome to PRAKRITI</h2>
-                    <p>Ask questions about your factory, pollution, calculations, and sustainable alternatives.</p>
-                    <p>Click <strong>+</strong> below to upload <strong>.pdf</strong>, <strong>.txt</strong>, or <strong>.docx</strong> files into your processed chat documents.</p>
-                `;
-                chatArea.appendChild(welcomeDiv);
-            }
-        }
-
-        function removeWelcome() {
-            const welcome = document.getElementById("welcome");
-            if (welcome) {
-                welcome.remove();
-            }
-        }
-
-        function appendNotice(text) {
-            removeWelcome();
-            const noticeDiv = document.createElement("div");
-            noticeDiv.className = "system-notice";
-            noticeDiv.textContent = text;
-            chatArea.appendChild(noticeDiv);
-            chatArea.scrollTop = chatArea.scrollHeight;
-        }
-
-        function appendMessage(role, content, createdAt) {
-            removeWelcome();
-            const messageDiv = document.createElement("div");
-            messageDiv.className = `message ${role === "user" ? "user-message" : "assistant-message"}`;
-
-            if (role === "assistant") {
-                const bodyDiv = document.createElement("div");
-                bodyDiv.className = "message-body";
-                bodyDiv.innerHTML = formatMarkdownWithLatex(content);
-                messageDiv.appendChild(bodyDiv);
-                renderLatexInElement(bodyDiv);
-            } else {
-                const bodyDiv = document.createElement("div");
-                bodyDiv.textContent = content;
-                messageDiv.appendChild(bodyDiv);
-            }
-
-            if (createdAt) {
-                const meta = document.createElement("span");
-                meta.className = "message-meta";
-                const date = new Date(createdAt);
-                const label = role === "user" ? "You" : "PRAKRITI (Qwen 2.5)";
-                meta.textContent = `${label} • ${date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-                messageDiv.appendChild(meta);
-            }
-
-            chatArea.appendChild(messageDiv);
-            chatArea.scrollTop = chatArea.scrollHeight;
-        }
-
-        function renderKnowledgeBaseDocs(chatDocs, kbDocs = [], ragAvailable = true) {
-            kbDocsList.innerHTML = "";
-            if (!ragAvailable) {
-                kbCountLabel.textContent = "RAG offline (run main.py in rag-pipline)";
-                adminKbLabel.textContent = "Admin Instructions: offline";
-                return;
-            }
-            const list = Array.isArray(chatDocs) ? chatDocs : [];
-            const adminList = Array.isArray(kbDocs) ? kbDocs : [];
-            kbCountLabel.textContent = `${list.length} processed`;
-            adminKbLabel.textContent = `Admin Instructions: ${adminList.length} active`;
-            adminKbLabel.title = adminList.length
-                ? adminList.map((d) => d.filename).join(", ")
-                : "Admin general instruction documents placed in rag-pipline/knowledge_base";
-
-            list.forEach((doc) => {
-                const pill = document.createElement("span");
-                pill.className = "kb-doc-pill";
-                pill.title = `${doc.chunks || 0} chunks processed`;
-
-                const label = document.createElement("span");
-                label.textContent = `📄 ${doc.filename}`;
-
-                const removeBtn = document.createElement("button");
-                removeBtn.type = "button";
-                removeBtn.className = "kb-doc-remove";
-                removeBtn.title = `Remove ${doc.filename}`;
-                removeBtn.textContent = "×";
-                removeBtn.addEventListener("click", () => deleteChatDocument(doc.filename));
-
-                pill.appendChild(label);
-                pill.appendChild(removeBtn);
-                kbDocsList.appendChild(pill);
-            });
-        }
-
-        async function deleteChatDocument(filename) {
-            setStatus("");
-            try {
-                const data = await apiRequest(`/api/chats/documents/${encodeURIComponent(filename)}`, {
-                    method: "DELETE",
-                });
-                const currentAdminText = adminKbLabel.textContent;
-                await loadKnowledgeBaseDocs();
-                appendNotice(`🗑️ Removed from chat_documents: ${filename}`);
-            } catch (err) {
-                setStatus(err.message || "Failed to remove document.");
-            }
-        }
-
-        async function loadKnowledgeBaseDocs() {
-            try {
-                const data = await apiRequest("/api/chats/documents");
-                renderKnowledgeBaseDocs(
-                    data.chatDocuments || data.documents || [],
-                    data.knowledgeBaseDocuments || [],
-                    data.ragAvailable !== false
-                );
-            } catch {
-                renderKnowledgeBaseDocs([], [], false);
-            }
-        }
-
-        async function uploadSelectedFiles(fileList) {
-            const files = Array.from(fileList || []);
-            if (files.length === 0) {
-                return;
-            }
-
-            for (const file of files) {
-                const lower = file.name.toLowerCase();
-                if (!ALLOWED_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
-                    setStatus(`Unsupported file "${file.name}". Only .pdf, .txt, and .docx are allowed.`);
-                    docUploadInput.value = "";
-                    return;
-                }
-            }
-
-            const formData = new FormData();
-            files.forEach((file) => formData.append("files", file));
-
-            setStatus(`Uploading and indexing ${files.length} document(s)...`, "info");
-            uploadPlusBtn.disabled = true;
-            kbUploadBtn.disabled = true;
-
-            try {
-                const token = getAuthToken();
-                const response = await fetch(`${PRAKRITI_API_BASE}/api/chats/upload`, {
-                    method: "POST",
-                    headers: token ? { Authorization: `Bearer ${token}` } : {},
-                    body: formData,
-                });
-
-                const data = await response.json().catch(() => ({}));
-                if (response.status === 401) {
-                    clearAuthSession();
-                    window.location.href = "index.html?login=required";
-                    return;
-                }
-                if (!response.ok) {
-                    throw new Error(data.message || "Document upload failed.");
-                }
-
-                renderKnowledgeBaseDocs(
-                    data.chat_documents || data.documents || [],
-                    data.knowledge_base_documents || [],
-                    true
-                );
-
-                const uploaded = Array.isArray(data.uploaded) ? data.uploaded : [];
-                if (uploaded.length > 0) {
-                    const summary = uploaded
-                        .map((item) => `${item.filename} (${item.chunks_added} chunks)`)
-                        .join(", ");
-                    appendNotice(`📄 Processed & saved to chat_documents: ${summary}`);
-                }
-                if (Array.isArray(data.errors) && data.errors.length > 0) {
-                    setStatus(data.errors.map((e) => `${e.filename}: ${e.error}`).join(" | "));
+            function syncProviderSetupUI() {
+                const choice = getSelectedProviderChoice();
+                newChatError.textContent = "";
+                if (choice === "gemini") {
+                    geminiOptionCard.classList.add("selected");
+                    localOptionCard.classList.remove("selected");
+                    geminiConfigPanel.classList.remove("hidden");
                 } else {
-                    setStatus("");
+                    localOptionCard.classList.add("selected");
+                    geminiOptionCard.classList.remove("selected");
+                    geminiConfigPanel.classList.add("hidden");
                 }
-            } catch (err) {
-                setStatus(err.message || "Failed to upload document.");
-            } finally {
-                uploadPlusBtn.disabled = false;
-                kbUploadBtn.disabled = false;
-                docUploadInput.value = "";
-            }
-        }
-
-        async function loadDashboard() {
-            if (!getAuthToken()) {
-                window.location.href = "index.html?login=required";
-                return;
             }
 
-            try {
-                const meData = await apiRequest("/api/auth/me");
-                const user = meData.user;
-                saveAuthSession(getAuthToken(), user);
-                userBadge.textContent = user.factoryName
-                    ? `${user.name} (${user.factoryName})`
-                    : user.name;
+            function setStatus(message, type = "error") {
+                chatStatus.textContent = message || "";
+                chatStatus.className = type === "info" ? "chat-status info" : "chat-status";
+            }
 
-                const [chatData] = await Promise.all([
-                    apiRequest("/api/chats"),
-                    loadKnowledgeBaseDocs(),
-                ]);
+            function escapeHtml(text) {
+                return String(text)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
 
-                chatArea.innerHTML = "";
-                if (!chatData.messages || chatData.messages.length === 0) {
-                    showWelcome();
-                } else {
-                    chatData.messages.forEach((msg) => {
-                        appendMessage(msg.role, msg.content, msg.createdAt);
+            function applyInlineMarkdown(escapedLine) {
+                return escapedLine
+                    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+                    .replace(/__(.+?)__/g, "<strong>$1</strong>")
+                    .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>");
+            }
+
+            function formatMarkdownWithLatex(rawText) {
+                const codeBlocks = [];
+                const inlineCodes = [];
+                const mathBlocks = [];
+
+                let text = String(rawText || "").replace(/\r\n/g, "\n");
+
+                text = text.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_m, _lang, code) => {
+                    const idx = codeBlocks.length;
+                    codeBlocks.push(`<pre><code>${escapeHtml(code.replace(/\n$/, ""))}</code></pre>`);
+                    return `@@CODEBLOCK_${idx}@@`;
+                });
+
+                text = text.replace(/`([^`\n]+)`/g, (_m, code) => {
+                    const idx = inlineCodes.length;
+                    inlineCodes.push(`<code>${escapeHtml(code)}</code>`);
+                    return `@@INLINECODE_${idx}@@`;
+                });
+
+                text = text.replace(/\$\$([\s\S]+?)\$\$/g, (match) => {
+                    const idx = mathBlocks.length;
+                    mathBlocks.push(escapeHtml(match));
+                    return `@@MATH_${idx}@@`;
+                });
+                text = text.replace(/\\\[([\s\S]+?)\\\]/g, (match) => {
+                    const idx = mathBlocks.length;
+                    mathBlocks.push(escapeHtml(match));
+                    return `@@MATH_${idx}@@`;
+                });
+
+                text = text.replace(/\\\(([\s\S]+?)\\\)/g, (match) => {
+                    const idx = mathBlocks.length;
+                    mathBlocks.push(escapeHtml(match));
+                    return `@@MATH_${idx}@@`;
+                });
+                text = text.replace(/(^|[^\\])\$(\S(?:[^\n$]*?\S)?)\$/g, (_m, prefix, body) => {
+                    const idx = mathBlocks.length;
+                    mathBlocks.push(escapeHtml(`$${body}$`));
+                    return `${prefix}@@MATH_${idx}@@`;
+                });
+
+                text = escapeHtml(text);
+
+                const lines = text.split("\n");
+                const htmlParts = [];
+                let i = 0;
+
+                while (i < lines.length) {
+                    const line = lines[i];
+                    const trimmed = line.trim();
+
+                    if (!trimmed) {
+                        i += 1;
+                        continue;
+                    }
+                    if (/^@@CODEBLOCK_\d+@@$/.test(trimmed)) {
+                        htmlParts.push(trimmed);
+                        i += 1;
+                        continue;
+                    }
+                    if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
+                        htmlParts.push("<hr>");
+                        i += 1;
+                        continue;
+                    }
+                    const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+                    if (headingMatch) {
+                        const level = headingMatch[1].length;
+                        htmlParts.push(`<h${level}>${applyInlineMarkdown(headingMatch[2])}</h${level}>`);
+                        i += 1;
+                        continue;
+                    }
+                    if (trimmed.startsWith("&gt; ")) {
+                        const quoteLines = [];
+                        while (i < lines.length && lines[i].trim().startsWith("&gt; ")) {
+                            quoteLines.push(applyInlineMarkdown(lines[i].trim().slice(5)));
+                            i += 1;
+                        }
+                        htmlParts.push(`<blockquote>${quoteLines.join("<br>")}</blockquote>`);
+                        continue;
+                    }
+                    if (
+                        trimmed.includes("|") &&
+                        i + 1 < lines.length &&
+                        /^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/.test(lines[i + 1])
+                    ) {
+                        const parseRow = (rowStr) =>
+                            rowStr
+                                .trim()
+                                .replace(/^\|/, "")
+                                .replace(/\|$/, "")
+                                .split("|")
+                                .map((cell) => applyInlineMarkdown(cell.trim()));
+
+                        const headers = parseRow(trimmed);
+                        i += 2;
+                        const bodyRows = [];
+                        while (i < lines.length && lines[i].trim().includes("|")) {
+                            bodyRows.push(parseRow(lines[i]));
+                            i += 1;
+                        }
+                        const thead = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead>`;
+                        const tbody = bodyRows.length
+                            ? `<tbody>${bodyRows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>`
+                            : "";
+                        htmlParts.push(`<table>${thead}${tbody}</table>`);
+                        continue;
+                    }
+                    if (/^[-*]\s+/.test(trimmed)) {
+                        const items = [];
+                        while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+                            items.push(`<li>${applyInlineMarkdown(lines[i].trim().replace(/^[-*]\s+/, ""))}</li>`);
+                            i += 1;
+                        }
+                        htmlParts.push(`<ul>${items.join("")}</ul>`);
+                        continue;
+                    }
+                    if (/^\d+\.\s+/.test(trimmed)) {
+                        const items = [];
+                        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+                            items.push(`<li>${applyInlineMarkdown(lines[i].trim().replace(/^\d+\.\s+/, ""))}</li>`);
+                            i += 1;
+                        }
+                        htmlParts.push(`<ol>${items.join("")}</ol>`);
+                        continue;
+                    }
+
+                    const paraLines = [];
+                    while (
+                        i < lines.length &&
+                        lines[i].trim() !== "" &&
+                        !/^(#{1,4}\s+|[-*]\s+|\d+\.\s+|&gt;\s+|(-{3,}|\*{3,})$|@@CODEBLOCK_\d+@@$)/.test(lines[i].trim())
+                    ) {
+                        paraLines.push(applyInlineMarkdown(lines[i].trim()));
+                        i += 1;
+                    }
+                    htmlParts.push(`<p>${paraLines.join("<br>")}</p>`);
+                }
+
+                let html = htmlParts.join("");
+                html = html.replace(/@@MATH_(\d+)@@/g, (_m, idx) => mathBlocks[Number(idx)] || "");
+                html = html.replace(/@@INLINECODE_(\d+)@@/g, (_m, idx) => inlineCodes[Number(idx)] || "");
+                html = html.replace(/@@CODEBLOCK_(\d+)@@/g, (_m, idx) => codeBlocks[Number(idx)] || "");
+                return html;
+            }
+
+            function renderLatexInElement(el) {
+                if (typeof renderMathInElement === "function") {
+                    renderMathInElement(el, {
+                        delimiters: [
+                            { left: "$$", right: "$$", display: true },
+                            { left: "\\[", right: "\\]", display: true },
+                            { left: "$", right: "$", display: false },
+                            { left: "\\(", right: "\\)", display: false },
+                        ],
+                        throwOnError: false,
                     });
                 }
-            } catch (err) {
-                if (err.status === 401) {
-                    clearAuthSession();
-                    window.location.href = "index.html?login=required";
+            }
+
+            function showWelcome() {
+                if (!document.getElementById("welcome")) {
+                    const welcomeDiv = document.createElement("div");
+                    welcomeDiv.className = "welcome";
+                    welcomeDiv.id = "welcome";
+
+                    const heading = document.createElement("h2");
+                    heading.textContent = "Welcome to PRAKRITI";
+                    welcomeDiv.appendChild(heading);
+
+                    const p1 = document.createElement("p");
+                    p1.textContent = sessionState.provider === "gemini"
+                        ? "Active session: Google Gemini API (BYOK). Your key is stored only in memory for this session."
+                        : "Active session: Local Model (Qwen 2.5 via Ollama).";
+                    welcomeDiv.appendChild(p1);
+
+                    const p2 = document.createElement("p");
+                    p2.innerHTML = 'Click <strong>+</strong> below to upload <strong>.pdf</strong>, <strong>.txt</strong>, or <strong>.docx</strong> files into your processed chat documents.';
+                    welcomeDiv.appendChild(p2);
+
+                    if (sessionState.provider === "local") {
+                        const loadBtn = document.createElement("button");
+                        loadBtn.type = "button";
+                        loadBtn.className = "load-history-btn";
+                        loadBtn.textContent = "Load Saved Local Chat History";
+                        loadBtn.addEventListener("click", loadSavedLocalHistory);
+                        welcomeDiv.appendChild(loadBtn);
+                    }
+
+                    chatArea.appendChild(welcomeDiv);
+                }
+            }
+
+            function removeWelcome() {
+                const welcome = document.getElementById("welcome");
+                if (welcome) {
+                    welcome.remove();
+                }
+            }
+
+            function appendNotice(text) {
+                if (!sessionState.active) {
                     return;
                 }
-                setStatus(err.message || "Could not connect to backend.");
-            }
-        }
-
-        async function sendMessage() {
-            const message = messageInput.value.trim();
-            if (message === "") {
-                return;
+                removeWelcome();
+                const noticeDiv = document.createElement("div");
+                noticeDiv.className = "system-notice";
+                noticeDiv.textContent = text;
+                chatArea.appendChild(noticeDiv);
+                chatArea.scrollTop = chatArea.scrollHeight;
             }
 
-            setStatus("Generating response with Qwen 2.5...", "info");
-            sendButton.disabled = true;
-            sendButton.textContent = "Thinking...";
+            function appendMessage(role, content, createdAt, modelLabel = "") {
+                removeWelcome();
+                const messageDiv = document.createElement("div");
+                messageDiv.className = `message ${role === "user" ? "user-message" : "assistant-message"}`;
 
-            try {
-                const data = await apiRequest("/api/chats", {
-                    method: "POST",
-                    body: JSON.stringify({ message }),
+                if (role === "assistant") {
+                    const bodyDiv = document.createElement("div");
+                    bodyDiv.className = "message-body";
+                    bodyDiv.innerHTML = formatMarkdownWithLatex(content);
+                    messageDiv.appendChild(bodyDiv);
+                    renderLatexInElement(bodyDiv);
+                } else {
+                    const bodyDiv = document.createElement("div");
+                    bodyDiv.textContent = content;
+                    messageDiv.appendChild(bodyDiv);
+                }
+
+                if (createdAt) {
+                    const meta = document.createElement("span");
+                    meta.className = "message-meta";
+                    const date = new Date(createdAt);
+                    const label = role === "user"
+                        ? "You"
+                        : modelLabel || (sessionState.provider === "gemini" ? "PRAKRITI (Gemini)" : "PRAKRITI (Local Model)");
+                    meta.textContent = `${label} • ${date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                    messageDiv.appendChild(meta);
+                }
+
+                chatArea.appendChild(messageDiv);
+                chatArea.scrollTop = chatArea.scrollHeight;
+            }
+
+            function renderKnowledgeBaseDocs(chatDocs, kbDocs = [], ragAvailable = true) {
+                kbDocsList.innerHTML = "";
+                if (!ragAvailable) {
+                    kbCountLabel.textContent = "RAG offline (run main.py in rag-pipline)";
+                    adminKbLabel.textContent = "Shared Knowledge Base: offline";
+                    return;
+                }
+                const list = Array.isArray(chatDocs) ? chatDocs : [];
+                const kbList = Array.isArray(kbDocs) ? kbDocs : [];
+                kbCountLabel.textContent = `${list.length} processed`;
+                adminKbLabel.textContent = `Shared Knowledge Base: ${kbList.length} doc${kbList.length === 1 ? "" : "s"}`;
+                adminKbLabel.title = kbList.length
+                    ? kbList.map((d) => d.filename).join(", ")
+                    : "Research papers placed in rag-pipline/knowledge_base";
+
+                list.forEach((doc) => {
+                    const pill = document.createElement("span");
+                    pill.className = "kb-doc-pill";
+                    pill.title = `${doc.chunks || 0} chunks processed`;
+
+                    const label = document.createElement("span");
+                    label.textContent = `📄 ${doc.filename}`;
+
+                    const removeBtn = document.createElement("button");
+                    removeBtn.type = "button";
+                    removeBtn.className = "kb-doc-remove";
+                    removeBtn.title = `Remove ${doc.filename}`;
+                    removeBtn.textContent = "×";
+                    removeBtn.addEventListener("click", () => deleteChatDocument(doc.filename));
+
+                    pill.appendChild(label);
+                    pill.appendChild(removeBtn);
+                    kbDocsList.appendChild(pill);
                 });
-                appendMessage(data.userMessage.role, data.userMessage.content, data.userMessage.createdAt);
-                appendMessage(
-                    data.assistantMessage.role,
-                    data.assistantMessage.content,
-                    data.assistantMessage.createdAt
-                );
-                messageInput.value = "";
+            }
+
+            async function deleteChatDocument(filename) {
                 setStatus("");
-            } catch (err) {
-                if (err.status === 401) {
-                    clearAuthSession();
-                    window.location.href = "index.html?login=required";
+                try {
+                    await apiRequest(`/api/chats/documents/${encodeURIComponent(filename)}`, {
+                        method: "DELETE",
+                    });
+                    await loadKnowledgeBaseDocs();
+                    appendNotice(`🗑️ Removed from chat_documents: ${filename}`);
+                } catch (err) {
+                    setStatus(err.message || "Failed to remove document.");
+                }
+            }
+
+            async function loadKnowledgeBaseDocs() {
+                try {
+                    const data = await apiRequest("/api/chats/documents");
+                    renderKnowledgeBaseDocs(
+                        data.chatDocuments || data.documents || [],
+                        data.knowledgeBaseDocuments || [],
+                        data.ragAvailable !== false
+                    );
+                } catch {
+                    renderKnowledgeBaseDocs([], [], false);
+                }
+            }
+
+            async function uploadSelectedFiles(fileList) {
+                const files = Array.from(fileList || []);
+                if (files.length === 0) {
                     return;
                 }
-                setStatus(err.message || "Failed to send message.");
-            } finally {
-                sendButton.disabled = false;
-                sendButton.textContent = "Send";
+
+                for (const file of files) {
+                    const lower = file.name.toLowerCase();
+                    if (!ALLOWED_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
+                        setStatus(`Unsupported file "${file.name}". Only .pdf, .txt, and .docx are allowed.`);
+                        docUploadInput.value = "";
+                        return;
+                    }
+                }
+
+                const formData = new FormData();
+                files.forEach((file) => formData.append("files", file));
+
+                setStatus(`Uploading and indexing ${files.length} document(s)...`, "info");
+                uploadPlusBtn.disabled = true;
+                kbUploadBtn.disabled = true;
+
+                try {
+                    const token = getAuthToken();
+                    const response = await fetch(`${PRAKRITI_API_BASE}/api/chats/upload`, {
+                        method: "POST",
+                        headers: token ? { Authorization: `Bearer ${token}` } : {},
+                        body: formData,
+                    });
+
+                    const data = await response.json().catch(() => ({}));
+                    if (response.status === 401) {
+                        endChatSession();
+                        clearAuthSession();
+                        window.location.href = "index.html?login=required";
+                        return;
+                    }
+                    if (!response.ok) {
+                        throw new Error(data.message || "Document upload failed.");
+                    }
+
+                    renderKnowledgeBaseDocs(
+                        data.chat_documents || data.documents || [],
+                        data.knowledge_base_documents || [],
+                        true
+                    );
+
+                    const uploaded = Array.isArray(data.uploaded) ? data.uploaded : [];
+                    if (uploaded.length > 0) {
+                        const summary = uploaded
+                            .map((item) => `${item.filename} (${item.chunks_added} chunks)`)
+                            .join(", ");
+                        appendNotice(`📄 Processed & saved to chat_documents: ${summary}`);
+                    }
+                    if (Array.isArray(data.errors) && data.errors.length > 0) {
+                        setStatus(data.errors.map((e) => `${e.filename}: ${e.error}`).join(" | "));
+                    } else {
+                        setStatus("");
+                    }
+                } catch (err) {
+                    setStatus(err.message || "Failed to upload document.");
+                } finally {
+                    uploadPlusBtn.disabled = false;
+                    kbUploadBtn.disabled = false;
+                    docUploadInput.value = "";
+                }
+            }
+
+            async function loadSavedLocalHistory() {
+                if (!sessionState.active || sessionState.provider !== "local") {
+                    return;
+                }
+                const requestSessionId = sessionState.sessionId;
+                setStatus("Loading saved local chat history...", "info");
+                try {
+                    const chatData = await apiRequest("/api/chats");
+                    if (!sessionState.active || sessionState.sessionId !== requestSessionId) {
+                        return;
+                    }
+                    chatArea.innerHTML = "";
+                    sessionState.messages = [];
+                    if (!chatData.messages || chatData.messages.length === 0) {
+                        showWelcome();
+                        setStatus("No saved local chat history found.", "info");
+                    } else {
+                        chatData.messages.forEach((msg) => {
+                            sessionState.messages.push({ role: msg.role, content: msg.content });
+                            appendMessage(msg.role, msg.content, msg.createdAt);
+                        });
+                        setStatus("");
+                    }
+                } catch (err) {
+                    if (err.status === 401) {
+                        endChatSession();
+                        clearAuthSession();
+                        window.location.href = "index.html?login=required";
+                        return;
+                    }
+                    setStatus(err.message || "Failed to load saved history.");
+                }
+            }
+
+            function startChatSession() {
+                newChatError.textContent = "";
+                const chosenProvider = getSelectedProviderChoice();
+
+                if (chosenProvider === "gemini") {
+                    const enteredKey = geminiKeyInput.value.trim();
+                    if (!enteredKey) {
+                        newChatError.textContent = "Please enter your Google Gemini API key to start a Gemini chat.";
+                        geminiKeyInput.focus();
+                        return;
+                    }
+                    if (enteredKey.length < 15 || /\s/.test(enteredKey)) {
+                        newChatError.textContent = "Please enter a valid Google Gemini API key (without spaces).";
+                        geminiKeyInput.focus();
+                        return;
+                    }
+                    sessionState.geminiApiKey = enteredKey;
+                    // Clear the DOM input immediately so the key is not left inside form controls
+                    geminiKeyInput.value = "";
+                    geminiKeyInput.type = "password";
+                    toggleKeyVisibilityBtn.textContent = "Show";
+                } else {
+                    sessionState.geminiApiKey = "";
+                    geminiKeyInput.value = "";
+                }
+
+                if (sessionState.inFlightController) {
+                    sessionState.inFlightController.abort();
+                    sessionState.inFlightController = null;
+                }
+
+                sessionState.sessionId += 1;
+                sessionState.provider = chosenProvider;
+                sessionState.messages = [];
+                sessionState.isGenerating = false;
+                sessionState.active = true;
+
+                activeProviderBadge.textContent =
+                    chosenProvider === "gemini"
+                        ? "Provider: Google Gemini API (BYOK)"
+                        : "Provider: Local Model (Qwen 2.5)";
+                activeProviderBadge.classList.remove("hidden");
+                endChatBtn.classList.remove("hidden");
+
+                if (chosenProvider === "local") {
+                    clearChatBtn.classList.remove("hidden");
+                } else {
+                    clearChatBtn.classList.add("hidden");
+                }
+
+                newChatScreen.classList.add("hidden");
+                chatArea.classList.remove("hidden");
+                bottomArea.classList.remove("hidden");
+                chatArea.innerHTML = "";
+                setStatus("");
+                showWelcome();
+                messageInput.placeholder =
+                    chosenProvider === "gemini"
+                        ? "Ask PRAKRITI anything (Google Gemini BYOK + Shared RAG)..."
+                        : "Ask PRAKRITI anything (Local Qwen 2.5 + Shared RAG)...";
                 messageInput.focus();
             }
-        }
 
-        uploadPlusBtn.addEventListener("click", () => docUploadInput.click());
-        kbUploadBtn.addEventListener("click", () => docUploadInput.click());
-        docUploadInput.addEventListener("change", () => uploadSelectedFiles(docUploadInput.files));
+            function endChatSession() {
+                if (sessionState.inFlightController) {
+                    sessionState.inFlightController.abort();
+                    sessionState.inFlightController = null;
+                }
 
-        document.getElementById("clearChatBtn").addEventListener("click", async () => {
-            setStatus("");
-            try {
-                await apiRequest("/api/chats", { method: "DELETE" });
+                sessionState.sessionId += 1;
+                sessionState.geminiApiKey = "";
+                sessionState.messages = [];
+                sessionState.isGenerating = false;
+                sessionState.active = false;
+                sessionState.provider = "local";
+
+                geminiKeyInput.value = "";
+                geminiKeyInput.type = "password";
+                toggleKeyVisibilityBtn.textContent = "Show";
+
+                const localRadio = document.querySelector('input[name="providerChoice"][value="local"]');
+                if (localRadio) {
+                    localRadio.checked = true;
+                }
+                syncProviderSetupUI();
+
                 chatArea.innerHTML = "";
-                showWelcome();
-            } catch (err) {
-                setStatus(err.message || "Failed to clear chat history.");
+                messageInput.value = "";
+                setStatus("");
+                sendButton.disabled = false;
+                sendButton.textContent = "Send";
+
+                activeProviderBadge.textContent = "";
+                activeProviderBadge.classList.add("hidden");
+                endChatBtn.classList.add("hidden");
+                clearChatBtn.classList.add("hidden");
+                chatArea.classList.add("hidden");
+                bottomArea.classList.add("hidden");
+                newChatScreen.classList.remove("hidden");
             }
-        });
 
-        document.getElementById("logoutBtn").addEventListener("click", () => {
-            clearAuthSession();
-            window.location.href = "index.html";
-        });
+            async function sendMessage() {
+                if (!sessionState.active || sessionState.isGenerating) {
+                    return;
+                }
+                const message = messageInput.value.trim();
+                if (message === "") {
+                    return;
+                }
 
-        messageInput.addEventListener("keydown", (event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                sendMessage();
+                if (sessionState.provider === "gemini" && !sessionState.geminiApiKey) {
+                    setStatus("Gemini API key is missing. End this chat and enter your key again.");
+                    return;
+                }
+
+                const requestSessionId = sessionState.sessionId;
+                const requestProvider = sessionState.provider;
+                const controller = new AbortController();
+                sessionState.inFlightController = controller;
+                sessionState.isGenerating = true;
+
+                setStatus(
+                    requestProvider === "gemini"
+                        ? "Generating response with Google Gemini..."
+                        : "Generating response with Local Model (Qwen 2.5)...",
+                    "info"
+                );
+                sendButton.disabled = true;
+                sendButton.textContent = "Thinking...";
+
+                const requestHeaders = {};
+                if (requestProvider === "gemini") {
+                    requestHeaders["X-Gemini-Api-Key"] = sessionState.geminiApiKey;
+                }
+
+                try {
+                    const data = await apiRequest("/api/chats", {
+                        method: "POST",
+                        headers: requestHeaders,
+                        signal: controller.signal,
+                        body: JSON.stringify({
+                            message,
+                            provider: requestProvider,
+                            history: sessionState.messages,
+                            useSavedHistory: false,
+                        }),
+                    });
+
+                    // Guard against late responses arriving after End Chat or switching sessions
+                    if (!sessionState.active || sessionState.sessionId !== requestSessionId) {
+                        return;
+                    }
+
+                    sessionState.messages.push(
+                        { role: "user", content: data.userMessage.content },
+                        { role: "assistant", content: data.assistantMessage.content }
+                    );
+
+                    const providerModelLabel =
+                        requestProvider === "gemini"
+                            ? `PRAKRITI (${data.model || "Gemini"})`
+                            : `PRAKRITI (${data.model || "Qwen 2.5"})`;
+
+                    appendMessage(data.userMessage.role, data.userMessage.content, data.userMessage.createdAt);
+                    appendMessage(
+                        data.assistantMessage.role,
+                        data.assistantMessage.content,
+                        data.assistantMessage.createdAt,
+                        providerModelLabel
+                    );
+                    messageInput.value = "";
+                    setStatus("");
+                } catch (err) {
+                    if (err && err.name === "AbortError") {
+                        return;
+                    }
+                    if (!sessionState.active || sessionState.sessionId !== requestSessionId) {
+                        return;
+                    }
+                    if (err.status === 401 && !err.message.toLowerCase().includes("gemini")) {
+                        endChatSession();
+                        clearAuthSession();
+                        window.location.href = "index.html?login=required";
+                        return;
+                    }
+                    setStatus(err.message || "Failed to send message.");
+                } finally {
+                    if (sessionState.inFlightController === controller) {
+                        sessionState.inFlightController = null;
+                    }
+                    if (sessionState.sessionId === requestSessionId) {
+                        sessionState.isGenerating = false;
+                        sendButton.disabled = false;
+                        sendButton.textContent = "Send";
+                        if (sessionState.active) {
+                            messageInput.focus();
+                        }
+                    }
+                }
             }
-        });
 
-        window.addEventListener("DOMContentLoaded", () => {
-            loadDashboard();
-        });
+            async function loadDashboard() {
+                if (!getAuthToken()) {
+                    window.location.href = "index.html?login=required";
+                    return;
+                }
 
-        window.addEventListener("load", () => {
-            document.querySelectorAll(".assistant-message .message-body").forEach((el) => {
-                renderLatexInElement(el);
+                try {
+                    const meData = await apiRequest("/api/auth/me");
+                    const user = meData.user;
+                    saveAuthSession(getAuthToken(), user);
+                    userBadge.textContent = user.factoryName
+                        ? `${user.name} (${user.factoryName})`
+                        : user.name;
+
+                    await loadKnowledgeBaseDocs();
+                } catch (err) {
+                    if (err.status === 401) {
+                        endChatSession();
+                        clearAuthSession();
+                        window.location.href = "index.html?login=required";
+                        return;
+                    }
+                    newChatError.textContent = err.message || "Could not connect to backend.";
+                }
+            }
+
+            providerRadios.forEach((radio) => {
+                radio.addEventListener("change", syncProviderSetupUI);
             });
-        });
+
+            toggleKeyVisibilityBtn.addEventListener("click", () => {
+                if (geminiKeyInput.type === "password") {
+                    geminiKeyInput.type = "text";
+                    toggleKeyVisibilityBtn.textContent = "Hide";
+                } else {
+                    geminiKeyInput.type = "password";
+                    toggleKeyVisibilityBtn.textContent = "Show";
+                }
+            });
+
+            startChatBtn.addEventListener("click", startChatSession);
+            geminiKeyInput.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    startChatSession();
+                }
+            });
+
+            endChatBtn.addEventListener("click", endChatSession);
+            sendButton.addEventListener("click", sendMessage);
+
+            uploadPlusBtn.addEventListener("click", () => docUploadInput.click());
+            kbUploadBtn.addEventListener("click", () => docUploadInput.click());
+            docUploadInput.addEventListener("change", () => uploadSelectedFiles(docUploadInput.files));
+
+            clearChatBtn.addEventListener("click", async () => {
+                setStatus("");
+                try {
+                    await apiRequest("/api/chats", { method: "DELETE" });
+                    sessionState.messages = [];
+                    chatArea.innerHTML = "";
+                    showWelcome();
+                    setStatus("Saved local chat history cleared.", "info");
+                } catch (err) {
+                    setStatus(err.message || "Failed to clear chat history.");
+                }
+            });
+
+            backHomeLink.addEventListener("click", () => {
+                endChatSession();
+            });
+
+            logoutBtn.addEventListener("click", () => {
+                endChatSession();
+                clearAuthSession();
+                window.location.href = "index.html";
+            });
+
+            messageInput.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // Clean up in-memory API key and abort in-flight requests on refresh/tab close/navigation
+            window.addEventListener("pagehide", endChatSession);
+            window.addEventListener("beforeunload", endChatSession);
+
+            window.addEventListener("DOMContentLoaded", () => {
+                syncProviderSetupUI();
+                loadDashboard();
+            });
+
+            window.addEventListener("load", () => {
+                document.querySelectorAll(".assistant-message .message-body").forEach((el) => {
+                    renderLatexInElement(el);
+                });
+            });
+        })();
     </script>
 </body>
 </html>

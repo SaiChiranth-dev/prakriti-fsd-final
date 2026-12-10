@@ -1,23 +1,105 @@
 const http = require('http');
 const https = require('https');
+const crypto = require('crypto');
 const express = require('express');
 const ChatMessage = require('../models/ChatMessage');
 const { authenticate } = require('../middleware/auth');
 
 const router = express.Router();
 const RAG_API_URL = (process.env.RAG_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+const VALID_PROVIDERS = new Set(['local', 'gemini']);
+const MAX_MESSAGE_LENGTH = 16000;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = Number(process.env.CHAT_RATE_LIMIT_PER_MIN || 20);
+
+const rateLimitStore = new Map();
+
+function checkGenerationRateLimit(req, res, next) {
+  const key = String(req.user?._id || req.ip || 'anonymous');
+  const now = Date.now();
+  const cutoff = now - RATE_LIMIT_WINDOW_MS;
+
+  const timestamps = (rateLimitStore.get(key) || []).filter((ts) => ts > cutoff);
+  if (timestamps.length >= RATE_LIMIT_MAX_REQUESTS) {
+    res.setHeader('Retry-After', String(Math.ceil(RATE_LIMIT_WINDOW_MS / 1000)));
+    return res.status(429).json({
+      message: 'Too many generation requests. Please wait a minute before trying again.',
+    });
+  }
+
+  timestamps.push(now);
+  rateLimitStore.set(key, timestamps);
+  return next();
+}
+
+function validateGeminiKeyFormat(rawKey) {
+  if (typeof rawKey !== 'string') {
+    return null;
+  }
+  const trimmed = rawKey.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (trimmed.length < 15 || trimmed.length > 256 || /\s/.test(trimmed) || !/^[\x21-\x7e]+$/.test(trimmed)) {
+    const err = new Error('Invalid or unauthorized Gemini API key.');
+    err.status = 401;
+    throw err;
+  }
+  return trimmed;
+}
+
+function sanitizeHistory(history) {
+  if (!Array.isArray(history)) {
+    return [];
+  }
+  return history
+    .slice(-12)
+    .filter((item) => item && typeof item === 'object')
+    .map((item) => ({
+      role: String(item.role || '').trim().toLowerCase() === 'assistant' ? 'assistant' : 'user',
+      content: String(item.content || '').trim().slice(0, MAX_MESSAGE_LENGTH),
+    }))
+    .filter((item) => item.content.length > 0);
+}
+
+function formatSourceAttribution(sources) {
+  if (!Array.isArray(sources) || sources.length === 0) {
+    return '';
+  }
+  const labels = [];
+  const seen = new Set();
+  for (const src of sources) {
+    if (!src || !src.filename) {
+      continue;
+    }
+    const pagePart = src.page != null ? ` (p. ${src.page})` : '';
+    const label = `\`${src.filename}${pagePart}\``;
+    if (!seen.has(label)) {
+      seen.add(label);
+      labels.push(label);
+    }
+  }
+  return labels.join(', ');
+}
 
 /**
- * Query the local Python RAG pipeline (qwen2.5 + ChromaDB) running inside rag-pipline/.
+ * Query the shared Python RAG pipeline (Local Qwen 2.5 or BYOK Gemini) in rag-pipline/.
+ * Never logs or persists user-supplied Gemini API keys.
  */
-async function queryRagPipeline(prompt, user, history = []) {
+async function queryRagPipeline({ prompt, user, provider, geminiApiKey, history = [] }) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (provider === 'gemini' && geminiApiKey) {
+    headers.Authorization = `Bearer ${geminiApiKey}`;
+  }
+
   let response;
   try {
     response = await fetch(`${RAG_API_URL}/query`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
         query: prompt,
+        provider,
         user_id: String(user._id),
         factory_name: user.factoryName || '',
         history,
@@ -30,11 +112,13 @@ async function queryRagPipeline(prompt, user, history = []) {
     );
     error.status = 502;
     throw error;
+  } finally {
+    delete headers.Authorization;
   }
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(data.message || 'RAG pipeline failed to generate a response.');
+    const error = new Error(data.message || 'Generation failed.');
     error.status = response.status >= 400 ? response.status : 502;
     throw error;
   }
@@ -49,24 +133,33 @@ async function queryRagPipeline(prompt, user, history = []) {
     : Array.isArray(data.sources)
       ? data.sources
       : [];
+  const kbSources = Array.isArray(data.knowledge_base_sources) ? data.knowledge_base_sources : [];
 
-  if (chatSources.length > 0) {
-    const uniqueNames = [...new Set(chatSources.map((s) => s.filename).filter(Boolean))];
-    if (uniqueNames.length > 0) {
-      answer += `\n\n---\n**Chat Document Sources:** ${uniqueNames.map((name) => `\`${name}\``).join(', ')}`;
-    }
+  const sourceParts = [];
+  const kbAttribution = formatSourceAttribution(kbSources);
+  if (kbAttribution) {
+    sourceParts.push(`**Knowledge Base Sources:** ${kbAttribution}`);
+  }
+  const chatAttribution = formatSourceAttribution(chatSources);
+  if (chatAttribution) {
+    sourceParts.push(`**Chat Document Sources:** ${chatAttribution}`);
+  }
+  if (sourceParts.length > 0) {
+    answer += `\n\n---\n${sourceParts.join(' | ')}`;
   }
 
   return {
     answer,
+    provider: data.provider || provider,
+    model: data.model || '',
     sources: chatSources,
-    knowledgeBaseSources: Array.isArray(data.knowledge_base_sources) ? data.knowledge_base_sources : [],
+    knowledgeBaseSources: kbSources,
   };
 }
 
 router.use(authenticate);
 
-// GET /api/chats/documents - list user's processed chat_documents and active admin knowledge_base count
+// GET /api/chats/documents - list user's processed chat_documents and shared knowledge_base docs
 router.get('/documents', async (req, res) => {
   const userId = encodeURIComponent(String(req.user._id));
   try {
@@ -187,7 +280,7 @@ router.delete('/documents/:filename', async (req, res) => {
   }
 });
 
-// GET /api/chats - fetch authenticated user's chat history
+// GET /api/chats - fetch authenticated user's saved Local Model chat history
 router.get('/', async (req, res) => {
   try {
     const messages = await ChatMessage.find({ userId: req.user._id })
@@ -195,78 +288,139 @@ router.get('/', async (req, res) => {
       .select('role content createdAt');
 
     return res.json({ messages });
-  } catch (err) {
-    console.error('Fetch chats error:', err);
+  } catch {
     return res.status(500).json({ message: 'Failed to load chat history.' });
   }
 });
 
-// POST /api/chats - query the RAG pipeline and store user & assistant messages in MongoDB
-router.post('/', async (req, res) => {
+// POST /api/chats - query the shared RAG pipeline (Local Model or BYOK Gemini)
+router.post('/', checkGenerationRateLimit, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  let geminiApiKey = null;
+
   try {
-    const content = String(req.body?.message || '').trim();
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const provider = String(body.provider || 'local').trim().toLowerCase();
+    if (!VALID_PROVIDERS.has(provider)) {
+      return res.status(400).json({ message: 'Invalid generation provider.' });
+    }
+
+    // Support both { message, history } and { messages: [...] } contracts
+    let content = String(body.message || '').trim();
+    let history = sanitizeHistory(body.history);
+
+    if (!content && Array.isArray(body.messages) && body.messages.length > 0) {
+      const normalized = sanitizeHistory(body.messages);
+      const lastMsg = normalized[normalized.length - 1];
+      if (lastMsg && lastMsg.role === 'user') {
+        content = lastMsg.content;
+        history = normalized.slice(0, -1);
+      }
+    }
+
     if (!content) {
       return res.status(400).json({ message: 'Message cannot be empty.' });
     }
+    if (content.length > MAX_MESSAGE_LENGTH) {
+      return res.status(400).json({ message: 'Message exceeds maximum allowed length.' });
+    }
 
-    const recentDocs = await ChatMessage.find({ userId: req.user._id })
-      .sort({ createdAt: -1 })
-      .limit(6)
-      .select('role content')
-      .lean();
-    const history = recentDocs.reverse().map((m) => ({
-      role: m.role,
-      content: m.content,
-    }));
+    if (provider === 'gemini') {
+      geminiApiKey = validateGeminiKeyFormat(req.headers['x-gemini-api-key']);
+      if (!geminiApiKey) {
+        return res.status(401).json({
+          message: 'Gemini API key is required when using Google Gemini.',
+        });
+      }
+    } else if (history.length === 0 && body.useSavedHistory !== false) {
+      const recentDocs = await ChatMessage.find({ userId: req.user._id })
+        .sort({ createdAt: -1 })
+        .limit(6)
+        .select('role content')
+        .lean();
+      history = recentDocs.reverse().map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
+    }
 
-    const { answer, sources, knowledgeBaseSources } = await queryRagPipeline(
-      content,
-      req.user,
-      history
-    );
-
-    const userMessage = await ChatMessage.create({
-      userId: req.user._id,
-      role: 'user',
-      content,
+    const result = await queryRagPipeline({
+      prompt: content,
+      user: req.user,
+      provider,
+      geminiApiKey,
+      history,
     });
 
-    const assistantMessage = await ChatMessage.create({
-      userId: req.user._id,
-      role: 'assistant',
-      content: answer,
-    });
+    if (provider === 'local') {
+      const userMessage = await ChatMessage.create({
+        userId: req.user._id,
+        role: 'user',
+        content,
+      });
 
+      const assistantMessage = await ChatMessage.create({
+        userId: req.user._id,
+        role: 'assistant',
+        content: result.answer,
+      });
+
+      return res.status(201).json({
+        userMessage: {
+          _id: userMessage._id,
+          role: userMessage.role,
+          content: userMessage.content,
+          createdAt: userMessage.createdAt,
+        },
+        assistantMessage: {
+          _id: assistantMessage._id,
+          role: assistantMessage.role,
+          content: assistantMessage.content,
+          createdAt: assistantMessage.createdAt,
+        },
+        provider: result.provider,
+        model: result.model,
+        sources: result.sources,
+        knowledgeBaseSources: result.knowledgeBaseSources,
+      });
+    }
+
+    // Ephemeral session-scoped response for Gemini BYOK (never persisted on server)
+    const nowIso = new Date().toISOString();
     return res.status(201).json({
       userMessage: {
-        _id: userMessage._id,
-        role: userMessage.role,
-        content: userMessage.content,
-        createdAt: userMessage.createdAt,
+        _id: crypto.randomUUID(),
+        role: 'user',
+        content,
+        createdAt: nowIso,
       },
       assistantMessage: {
-        _id: assistantMessage._id,
-        role: assistantMessage.role,
-        content: assistantMessage.content,
-        createdAt: assistantMessage.createdAt,
+        _id: crypto.randomUUID(),
+        role: 'assistant',
+        content: result.answer,
+        createdAt: nowIso,
       },
-      sources,
-      knowledgeBaseSources,
+      provider: result.provider,
+      model: result.model,
+      sources: result.sources,
+      knowledgeBaseSources: result.knowledgeBaseSources,
     });
   } catch (err) {
-    console.error('Save chat error:', err);
     const status = err.status || 500;
-    return res.status(status).json({ message: err.message || 'Failed to generate chat response.' });
+    return res.status(status).json({
+      message: err.message || 'Failed to generate chat response.',
+    });
+  } finally {
+    geminiApiKey = null;
   }
 });
 
-// DELETE /api/chats - clear authenticated user's chat history
+// DELETE /api/chats - clear authenticated user's saved Local Model chat history
 router.delete('/', async (req, res) => {
   try {
     await ChatMessage.deleteMany({ userId: req.user._id });
     return res.json({ message: 'Chat history cleared.' });
-  } catch (err) {
-    console.error('Clear chats error:', err);
+  } catch {
     return res.status(500).json({ message: 'Failed to clear chat history.' });
   }
 });

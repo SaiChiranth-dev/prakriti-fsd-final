@@ -47,7 +47,10 @@ async function apiRequest(path, options = {}) {
       ...options,
       headers,
     });
-  } catch {
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      throw err;
+    }
     throw new Error(
       'Cannot reach the backend server (http://localhost:5000). Start it first by running "node server.js" inside the backend folder.'
     );

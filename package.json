@@ -1,0 +1,15 @@
+{
+  "name": "prakriti",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PRAKRITI — Unified launcher for the RAG pipeline and Express backend",
+  "main": "start.js",
+  "scripts": {
+    "setup": "node start.js --setup-only",
+    "postinstall": "npm --prefix backend install --no-audit --no-fund",
+    "start": "node start.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

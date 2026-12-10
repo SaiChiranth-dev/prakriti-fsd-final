@@ -38,16 +38,18 @@ app.use((req, res, next) => {
 });
 
 app.use(
-  cors({
-    origin(origin, callback) {
-      // Allow same-origin / non-browser requests with no Origin header, or explicitly allowed origins
-      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error('Origin not allowed by CORS'));
-    },
-    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Gemini-Api-Key'],
+  cors((req, callback) => {
+    const origin = req.header('Origin');
+    const requestOrigin = req.get('host') ? `${req.protocol}://${req.get('host')}` : null;
+    // Allow same-origin / non-browser requests, or explicitly allowed origins
+    if (!origin || origin === requestOrigin || ALLOWED_ORIGINS.includes(origin)) {
+      return callback(null, {
+        origin: true,
+        methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-Gemini-Api-Key'],
+      });
+    }
+    return callback(new Error('Origin not allowed by CORS'));
   })
 );
 

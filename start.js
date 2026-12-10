@@ -8,6 +8,21 @@ const ROOT_DIR = __dirname;
 const RAG_DIR = path.join(ROOT_DIR, 'rag-pipline');
 const BACKEND_DIR = path.join(ROOT_DIR, 'backend');
 const BACKEND_ENV_PATH = path.join(BACKEND_DIR, '.env');
+const RAG_REQUIREMENTS_PATH = path.join(RAG_DIR, 'requirements.txt');
+const RAG_VENV_DIR = path.join(RAG_DIR, '.venv');
+const SETUP_ONLY = process.argv.includes('--setup-only');
+
+const REQUIRED_NODE_PACKAGES = [
+  'bcryptjs',
+  'cors',
+  'dotenv',
+  'express',
+  'jsonwebtoken',
+  'mongoose',
+];
+
+const PYTHON_IMPORT_CHECK =
+  'import uvicorn, starlette, chromadb, google.genai, pypdf, docx, langchain_text_splitters, multipart; print("ok")';
 
 function readEnvFile(envPath) {
   const vars = {};
@@ -37,31 +52,77 @@ function readEnvFile(envPath) {
   return vars;
 }
 
-function getPythonCandidates() {
-  const candidates = [];
-  const isWin = process.platform === 'win32';
+function ensureBackendDependencies() {
+  const missing = REQUIRED_NODE_PACKAGES.filter((pkg) => {
+    try {
+      require.resolve(pkg, { paths: [BACKEND_DIR] });
+      return false;
+    } catch {
+      return true;
+    }
+  });
 
-  if (process.env.PYTHON_BIN) {
-    candidates.push({ cmd: process.env.PYTHON_BIN, prefixArgs: [] });
+  if (missing.length === 0) {
+    return;
   }
 
-  const venvRelPaths = isWin
-    ? [
-        path.join(RAG_DIR, '.venv', 'Scripts', 'python.exe'),
-        path.join(RAG_DIR, 'venv', 'Scripts', 'python.exe'),
-        path.join(ROOT_DIR, '.venv', 'Scripts', 'python.exe'),
-        path.join(ROOT_DIR, 'venv', 'Scripts', 'python.exe'),
-      ]
-    : [
-        path.join(RAG_DIR, '.venv', 'bin', 'python'),
-        path.join(RAG_DIR, 'venv', 'bin', 'python'),
-        path.join(ROOT_DIR, '.venv', 'bin', 'python'),
-        path.join(ROOT_DIR, 'venv', 'bin', 'python'),
-      ];
+  console.log(
+    `[LAUNCHER] Installing backend Node dependencies (${missing.join(', ')})...`
+  );
+  const isWin = process.platform === 'win32';
+  const result = isWin
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', 'npm install --no-audit --no-fund'], {
+        cwd: BACKEND_DIR,
+        stdio: 'inherit',
+        windowsHide: true,
+      })
+    : spawnSync('npm', ['install', '--no-audit', '--no-fund'], {
+        cwd: BACKEND_DIR,
+        stdio: 'inherit',
+      });
 
-  for (const p of venvRelPaths) {
-    if (fs.existsSync(p)) {
-      candidates.push({ cmd: p, prefixArgs: [] });
+  if (result.status !== 0) {
+    throw new Error(
+      `Failed to install backend dependencies in ${BACKEND_DIR} (exit code ${result.status}).`
+    );
+  }
+  console.log('[LAUNCHER] Backend Node dependencies installed.');
+}
+
+function getVenvPythonPath(venvDir) {
+  return process.platform === 'win32'
+    ? path.join(venvDir, 'Scripts', 'python.exe')
+    : path.join(venvDir, 'bin', 'python');
+}
+
+function getPythonCandidates() {
+  const candidates = [];
+  const seen = new Set();
+  const isWin = process.platform === 'win32';
+
+  const add = (cmd, prefixArgs = []) => {
+    if (!cmd) return;
+    const key = `${cmd}::${prefixArgs.join(' ')}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      candidates.push({ cmd, prefixArgs });
+    }
+  };
+
+  if (process.env.PYTHON_BIN) {
+    add(process.env.PYTHON_BIN);
+  }
+
+  const venvDirs = [
+    path.join(RAG_DIR, '.venv'),
+    path.join(RAG_DIR, 'venv'),
+    path.join(ROOT_DIR, '.venv'),
+    path.join(ROOT_DIR, 'venv'),
+  ];
+  for (const dir of venvDirs) {
+    const exe = getVenvPythonPath(dir);
+    if (fs.existsSync(exe)) {
+      add(exe);
     }
   }
 
@@ -69,27 +130,106 @@ function getPythonCandidates() {
     if (process.env.LOCALAPPDATA) {
       const directBin = path.join(process.env.LOCALAPPDATA, 'Python', 'bin', 'python.exe');
       if (fs.existsSync(directBin)) {
-        candidates.push({ cmd: directBin, prefixArgs: [] });
+        add(directBin);
       }
       const programsPy = path.join(process.env.LOCALAPPDATA, 'Programs', 'Python');
       if (fs.existsSync(programsPy)) {
-        for (const entry of fs.readdirSync(programsPy)) {
+        const entries = fs.readdirSync(programsPy).sort().reverse();
+        for (const entry of entries) {
           const exe = path.join(programsPy, entry, 'python.exe');
           if (fs.existsSync(exe)) {
-            candidates.push({ cmd: exe, prefixArgs: [] });
+            add(exe);
           }
         }
       }
     }
-    candidates.push({ cmd: 'py', prefixArgs: ['-3'] });
-    candidates.push({ cmd: 'python', prefixArgs: [] });
-    candidates.push({ cmd: 'python3', prefixArgs: [] });
+    add('py', ['-3']);
+    add('python');
+    add('python3');
   } else {
-    candidates.push({ cmd: 'python3', prefixArgs: [] });
-    candidates.push({ cmd: 'python', prefixArgs: [] });
+    add('python3');
+    add('python');
   }
 
   return candidates;
+}
+
+function testPythonPackages(candidate) {
+  const res = spawnSync(
+    candidate.cmd,
+    [...candidate.prefixArgs, '-c', PYTHON_IMPORT_CHECK],
+    { encoding: 'utf8', windowsHide: true, timeout: 15000 }
+  );
+  return res.status === 0 && (res.stdout || '').trim() === 'ok';
+}
+
+function testPythonExecutable(candidate) {
+  const res = spawnSync(
+    candidate.cmd,
+    [...candidate.prefixArgs, '-c', 'import sys; print(sys.executable)'],
+    { encoding: 'utf8', windowsHide: true, timeout: 5000 }
+  );
+  if (res.status === 0) {
+    return (res.stdout || '').trim();
+  }
+  return null;
+}
+
+function installPythonDependencies(basePython) {
+  if (!fs.existsSync(RAG_REQUIREMENTS_PATH)) {
+    throw new Error(`Missing ${RAG_REQUIREMENTS_PATH}`);
+  }
+
+  console.log('[LAUNCHER] Installing RAG Python dependencies...');
+  const venvPython = getVenvPythonPath(RAG_VENV_DIR);
+
+  if (!fs.existsSync(venvPython)) {
+    console.log(`[LAUNCHER] Creating virtual environment at ${RAG_VENV_DIR}...`);
+    const venvRes = spawnSync(
+      basePython.cmd,
+      [...basePython.prefixArgs, '-m', 'venv', RAG_VENV_DIR],
+      { stdio: 'inherit', windowsHide: true }
+    );
+    if (venvRes.status === 0 && fs.existsSync(venvPython)) {
+      const pipRes = spawnSync(
+        venvPython,
+        ['-m', 'pip', 'install', '--no-cache-dir', '-r', RAG_REQUIREMENTS_PATH],
+        { cwd: RAG_DIR, stdio: 'inherit', windowsHide: true }
+      );
+      if (pipRes.status === 0) {
+        const venvCandidate = { cmd: venvPython, prefixArgs: [] };
+        if (testPythonPackages(venvCandidate)) {
+          return venvCandidate;
+        }
+      }
+    }
+  } else {
+    const pipRes = spawnSync(
+      venvPython,
+      ['-m', 'pip', 'install', '--no-cache-dir', '-r', RAG_REQUIREMENTS_PATH],
+      { cwd: RAG_DIR, stdio: 'inherit', windowsHide: true }
+    );
+    if (pipRes.status === 0) {
+      const venvCandidate = { cmd: venvPython, prefixArgs: [] };
+      if (testPythonPackages(venvCandidate)) {
+        return venvCandidate;
+      }
+    }
+  }
+
+  // Fallback: install directly into the discovered Python environment
+  const directPip = spawnSync(
+    basePython.cmd,
+    [...basePython.prefixArgs, '-m', 'pip', 'install', '--no-cache-dir', '-r', RAG_REQUIREMENTS_PATH],
+    { cwd: RAG_DIR, stdio: 'inherit', windowsHide: true }
+  );
+  if (directPip.status === 0 && testPythonPackages(basePython)) {
+    return basePython;
+  }
+
+  throw new Error(
+    `Failed to install Python dependencies from ${RAG_REQUIREMENTS_PATH}.`
+  );
 }
 
 function resolvePythonRuntime() {
@@ -97,34 +237,20 @@ function resolvePythonRuntime() {
   let fallbackValidPython = null;
 
   for (const candidate of candidates) {
-    const depCheck = spawnSync(
-      candidate.cmd,
-      [...candidate.prefixArgs, '-c', 'import uvicorn, starlette, chromadb; print("ok")'],
-      { encoding: 'utf8', windowsHide: true, timeout: 10000 }
-    );
-    if (depCheck.status === 0 && (depCheck.stdout || '').trim() === 'ok') {
+    if (testPythonPackages(candidate)) {
       return candidate;
     }
-
-    if (!fallbackValidPython) {
-      const verCheck = spawnSync(
-        candidate.cmd,
-        [...candidate.prefixArgs, '--version'],
-        { encoding: 'utf8', windowsHide: true, timeout: 5000 }
-      );
-      if (verCheck.status === 0) {
-        fallbackValidPython = candidate;
-      }
+    if (!fallbackValidPython && testPythonExecutable(candidate)) {
+      fallbackValidPython = candidate;
     }
   }
 
   if (fallbackValidPython) {
-    throw new Error(
-      `Python was found (${fallbackValidPython.cmd}), but required packages are missing. Run: "${fallbackValidPython.cmd}" -m pip install -r rag-pipline/requirements.txt`
-    );
+    return installPythonDependencies(fallbackValidPython);
   }
+
   throw new Error(
-    'Could not find a working Python interpreter. Set PYTHON_BIN or install Python 3 with rag-pipline/requirements.txt.'
+    'Could not find a working Python 3 interpreter. Install Python 3.10+ (or set PYTHON_BIN) and retry.'
   );
 }
 
@@ -205,10 +331,23 @@ async function main() {
     throw new Error(`Missing backend/server.js in ${BACKEND_DIR}`);
   }
 
+  ensureBackendDependencies();
+  const python = resolvePythonRuntime();
+
+  if (SETUP_ONLY) {
+    console.log('[LAUNCHER] Setup complete. All Node and Python dependencies are ready.');
+    return;
+  }
+
   const envVars = readEnvFile(BACKEND_ENV_PATH);
+  if (!fs.existsSync(BACKEND_ENV_PATH) && !process.env.MONGODB_URI) {
+    console.log(
+      '[LAUNCHER] Note: backend/.env not found; using environment variables / local defaults.'
+    );
+  }
+
   const ragUrl = (process.env.RAG_API_URL || envVars.RAG_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
   const backendPort = process.env.PORT || envVars.PORT || '5000';
-  const python = resolvePythonRuntime();
 
   console.log('[LAUNCHER] Starting PRAKRITI services...');
   console.log(`[LAUNCHER] Python runtime: ${[python.cmd, ...python.prefixArgs].join(' ')}`);

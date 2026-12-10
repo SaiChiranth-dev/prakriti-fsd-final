@@ -1,0 +1,10 @@
+node_modules/
+backend/node_modules/
+backend/.env
+.venv/
+venv/
+rag-pipline/.venv/
+rag-pipline/venv/
+__pycache__/
+*.pyc
+.DS_Store

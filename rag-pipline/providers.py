@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-PRAKRITI Modular Generation Providers (Local Ollama & BYOK Google Gemini)
-Both providers share:
-1. The authoritative global system prompt loaded from system-wide-prompt.txt.
-2. The shared RAG retrieval pipeline (knowledge_base + chat_documents).
+PRAKRITI Generation Provider (BYOK Google Gemini)
+1. Authoritative global system prompt loaded from system-wide-prompt.txt.
+2. Shared RAG retrieval pipeline (knowledge_base + chat_documents).
 3. Consistent prompt construction with strict separation between trusted system
    instructions and untrusted retrieved reference excerpts.
 """
@@ -15,23 +14,18 @@ import re
 from typing import Any
 
 import httpx
-import httpx2
 import requests
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types as genai_types
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from langchain_ollama import ChatOllama
 
 from vector import (
-    OLLAMA_BASE_URL,
     SystemPromptUnavailableError,
     load_system_wide_prompt,
     retrieve_shared_rag_context,
 )
 
-SUPPORTED_PROVIDERS = {"local", "gemini"}
-LLM_MODEL = os.getenv("OLLAMA_LLM_MODEL", "qwen2.5:latest")
+SUPPORTED_PROVIDERS = {"gemini"}
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 # Ordered multimodal Gemini models capable of processing text, docs, PDFs, and images
@@ -60,9 +54,6 @@ EXCLUDED_MODEL_TOKENS = (
     "deep-research",
 )
 
-_local_llm: ChatOllama | None = None
-
-
 class ProviderValidationError(ValueError):
     """Raised for invalid provider selection or malformed BYOK API key."""
 
@@ -74,18 +65,6 @@ class ProviderGenerationError(RuntimeError):
         super().__init__(public_message)
         self.status_code = status_code
         self.public_message = public_message
-
-
-def get_local_llm() -> ChatOllama:
-    """Return a singleton ChatOllama instance for local-model generation."""
-    global _local_llm
-    if _local_llm is None:
-        _local_llm = ChatOllama(
-            model=LLM_MODEL,
-            base_url=OLLAMA_BASE_URL,
-            temperature=0.3,
-        )
-    return _local_llm
 
 
 def validate_gemini_api_key(api_key: str | None) -> str:
@@ -221,35 +200,6 @@ def build_shared_context_payload(
         "chat_sources": _dedupe_sources(chat_chunks, "chat_documents"),
         "retrieved_chunks": len(kb_chunks) + len(chat_chunks),
     }
-
-
-def generate_with_local_model(payload: dict[str, Any]) -> tuple[str, str]:
-    """Generate response using the local Ollama model (qwen2.5)."""
-    messages: list[Any] = [SystemMessage(content=payload["system_prompt"])]
-    for item in payload["history"]:
-        if item["role"] == "user":
-            messages.append(HumanMessage(content=item["content"]))
-        else:
-            messages.append(AIMessage(content=item["content"]))
-    messages.append(HumanMessage(content=payload["user_prompt"]))
-
-    try:
-        llm = get_local_llm()
-        response = llm.invoke(messages)
-        answer_text = (
-            response.content
-            if isinstance(response.content, str)
-            else str(response.content)
-        ).strip()
-    except Exception as exc:
-        raise ProviderGenerationError(
-            503,
-            f"Local model service unavailable. Ensure Ollama is running with '{LLM_MODEL}'.",
-        ) from exc
-
-    if not answer_text:
-        raise ProviderGenerationError(502, "Local model returned an empty response.")
-    return answer_text, LLM_MODEL
 
 
 def _is_model_not_found_error(exc: genai_errors.APIError) -> bool:
@@ -486,7 +436,6 @@ def generate_with_gemini(payload: dict[str, Any], api_key: str) -> tuple[str, st
             except (
                 OSError,
                 TimeoutError,
-                httpx2.HTTPError,
                 httpx.HTTPError,
                 requests.RequestException,
             ) as exc:
@@ -511,7 +460,7 @@ def generate_with_gemini(payload: dict[str, Any], api_key: str) -> tuple[str, st
 
 def generate_rag_answer(
     query: str,
-    provider: str = "local",
+    provider: str = "gemini",
     gemini_api_key: str | None = None,
     user_id: str = "default",
     factory_name: str = "",
@@ -519,16 +468,15 @@ def generate_rag_answer(
     top_k: int = 5,
 ) -> dict[str, Any]:
     """
-    Unified generation entrypoint for both Local Model and BYOK Gemini providers.
+    Unified generation entrypoint for BYOK Google Gemini.
     """
-    selected_provider = (provider or "local").strip().lower()
+    selected_provider = (provider or "gemini").strip().lower()
     if selected_provider not in SUPPORTED_PROVIDERS:
         raise ProviderValidationError(
-            f"Unsupported generation provider '{selected_provider}'. Expected 'local' or 'gemini'."
+            f"Unsupported generation provider '{selected_provider}'. Expected 'gemini'."
         )
 
-    if selected_provider == "gemini":
-        validate_gemini_api_key(gemini_api_key)
+    validate_gemini_api_key(gemini_api_key)
 
     payload = build_shared_context_payload(
         query=query,
@@ -538,10 +486,7 @@ def generate_rag_answer(
         top_k=top_k,
     )
 
-    if selected_provider == "gemini":
-        answer_text, model_name = generate_with_gemini(payload, gemini_api_key or "")
-    else:
-        answer_text, model_name = generate_with_local_model(payload)
+    answer_text, model_name = generate_with_gemini(payload, gemini_api_key or "")
 
     gemini_api_key = None
 

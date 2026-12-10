@@ -1,13 +1,12 @@
 const http = require('http');
 const https = require('https');
-const crypto = require('crypto');
 const express = require('express');
 const ChatMessage = require('../models/ChatMessage');
 const { authenticate } = require('../middleware/auth');
 
 const router = express.Router();
 const RAG_API_URL = (process.env.RAG_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
-const VALID_PROVIDERS = new Set(['local', 'gemini']);
+const VALID_PROVIDERS = new Set(['gemini']);
 const MAX_MESSAGE_LENGTH = 16000;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = Number(process.env.CHAT_RATE_LIMIT_PER_MIN || 20);
@@ -83,12 +82,12 @@ function formatSourceAttribution(sources) {
 }
 
 /**
- * Query the shared Python RAG pipeline (Local Qwen 2.5 or BYOK Gemini) in rag-pipline/.
+ * Query the shared Python RAG pipeline (BYOK Gemini) in rag-pipline/.
  * Never logs or persists user-supplied Gemini API keys.
  */
 async function queryRagPipeline({ prompt, user, provider, geminiApiKey, history = [] }) {
   const headers = { 'Content-Type': 'application/json' };
-  if (provider === 'gemini' && geminiApiKey) {
+  if (geminiApiKey) {
     headers.Authorization = `Bearer ${geminiApiKey}`;
   }
 
@@ -280,7 +279,7 @@ router.delete('/documents/:filename', async (req, res) => {
   }
 });
 
-// GET /api/chats - fetch authenticated user's saved Local Model chat history
+// GET /api/chats - fetch authenticated user's saved chat history
 router.get('/', async (req, res) => {
   try {
     const messages = await ChatMessage.find({ userId: req.user._id })
@@ -293,16 +292,16 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST /api/chats - query the shared RAG pipeline (Local Model or BYOK Gemini)
+// POST /api/chats - query the shared RAG pipeline (BYOK Gemini) and persist chat messages
 router.post('/', checkGenerationRateLimit, async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   let geminiApiKey = null;
 
   try {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
-    const provider = String(body.provider || 'local').trim().toLowerCase();
+    const provider = String(body.provider || 'gemini').trim().toLowerCase();
     if (!VALID_PROVIDERS.has(provider)) {
-      return res.status(400).json({ message: 'Invalid generation provider.' });
+      return res.status(400).json({ message: 'Invalid generation provider. Only Gemini is supported.' });
     }
 
     // Support both { message, history } and { messages: [...] } contracts
@@ -325,14 +324,14 @@ router.post('/', checkGenerationRateLimit, async (req, res) => {
       return res.status(400).json({ message: 'Message exceeds maximum allowed length.' });
     }
 
-    if (provider === 'gemini') {
-      geminiApiKey = validateGeminiKeyFormat(req.headers['x-gemini-api-key']);
-      if (!geminiApiKey) {
-        return res.status(401).json({
-          message: 'Gemini API key is required when using Google Gemini.',
-        });
-      }
-    } else if (history.length === 0 && body.useSavedHistory !== false) {
+    geminiApiKey = validateGeminiKeyFormat(req.headers['x-gemini-api-key']);
+    if (!geminiApiKey) {
+      return res.status(401).json({
+        message: 'Gemini API key is required when using Google Gemini.',
+      });
+    }
+
+    if (history.length === 0 && body.useSavedHistory !== false) {
       const recentDocs = await ChatMessage.find({ userId: req.user._id })
         .sort({ createdAt: -1 })
         .limit(6)
@@ -352,53 +351,30 @@ router.post('/', checkGenerationRateLimit, async (req, res) => {
       history,
     });
 
-    if (provider === 'local') {
-      const userMessage = await ChatMessage.create({
-        userId: req.user._id,
-        role: 'user',
-        content,
-      });
+    const userMessage = await ChatMessage.create({
+      userId: req.user._id,
+      role: 'user',
+      content,
+    });
 
-      const assistantMessage = await ChatMessage.create({
-        userId: req.user._id,
-        role: 'assistant',
-        content: result.answer,
-      });
+    const assistantMessage = await ChatMessage.create({
+      userId: req.user._id,
+      role: 'assistant',
+      content: result.answer,
+    });
 
-      return res.status(201).json({
-        userMessage: {
-          _id: userMessage._id,
-          role: userMessage.role,
-          content: userMessage.content,
-          createdAt: userMessage.createdAt,
-        },
-        assistantMessage: {
-          _id: assistantMessage._id,
-          role: assistantMessage.role,
-          content: assistantMessage.content,
-          createdAt: assistantMessage.createdAt,
-        },
-        provider: result.provider,
-        model: result.model,
-        sources: result.sources,
-        knowledgeBaseSources: result.knowledgeBaseSources,
-      });
-    }
-
-    // Ephemeral session-scoped response for Gemini BYOK (never persisted on server)
-    const nowIso = new Date().toISOString();
     return res.status(201).json({
       userMessage: {
-        _id: crypto.randomUUID(),
-        role: 'user',
-        content,
-        createdAt: nowIso,
+        _id: userMessage._id,
+        role: userMessage.role,
+        content: userMessage.content,
+        createdAt: userMessage.createdAt,
       },
       assistantMessage: {
-        _id: crypto.randomUUID(),
-        role: 'assistant',
-        content: result.answer,
-        createdAt: nowIso,
+        _id: assistantMessage._id,
+        role: assistantMessage.role,
+        content: assistantMessage.content,
+        createdAt: assistantMessage.createdAt,
       },
       provider: result.provider,
       model: result.model,
@@ -415,7 +391,7 @@ router.post('/', checkGenerationRateLimit, async (req, res) => {
   }
 });
 
-// DELETE /api/chats - clear authenticated user's saved Local Model chat history
+// DELETE /api/chats - clear authenticated user's saved chat history
 router.delete('/', async (req, res) => {
   try {
     await ChatMessage.deleteMany({ userId: req.user._id });

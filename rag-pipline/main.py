@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-PRAKRITI RAG Pipeline Server (Local Ollama Qwen2.5 + BYOK Google Gemini)
+PRAKRITI RAG Pipeline Server (BYOK Google Gemini + ChromaDB RAG)
 - rag-pipline/knowledge_base/system-wide-prompt.txt : Shared global system prompt.
 - rag-pipline/knowledge_base/ : Shared research papers & reference docs (RAG).
 - rag-pipline/chat_documents/ : User-uploaded documents (processed files + DB only).
@@ -28,7 +28,6 @@ from starlette.routing import Route
 
 from providers import (
     GEMINI_MODEL,
-    LLM_MODEL,
     ProviderGenerationError,
     ProviderValidationError,
     SUPPORTED_PROVIDERS,
@@ -123,7 +122,7 @@ async def lifespan(_app: Starlette):
         )
         print(f"[PRAKRITI RAG] User chat_documents folder & DB ready ({CHAT_DOCS_DIR})")
     except Exception as exc:
-        print(f"[PRAKRITI RAG] Startup sync warning (ensure Ollama is running): {exc}")
+        print(f"[PRAKRITI RAG] Startup sync warning: {exc}")
     yield
 
 
@@ -144,7 +143,6 @@ async def health_endpoint(request: Request) -> JSONResponse:
                 "status": "ok" if prompt_ready else "degraded",
                 "system_prompt_ready": prompt_ready,
                 "providers": sorted(SUPPORTED_PROVIDERS),
-                "llm_model": LLM_MODEL,
                 "gemini_model": GEMINI_MODEL,
                 "embed_model": EMBED_MODEL,
                 "knowledge_base_dir": str(KNOWLEDGE_BASE_DIR),
@@ -159,7 +157,6 @@ async def health_endpoint(request: Request) -> JSONResponse:
             {
                 "status": "degraded",
                 "system_prompt_ready": prompt_ready,
-                "llm_model": LLM_MODEL,
                 "gemini_model": GEMINI_MODEL,
                 "embed_model": EMBED_MODEL,
                 "error": "Service health check failed.",
@@ -366,10 +363,10 @@ async def query_endpoint(request: Request) -> JSONResponse:
     if len(query) > MAX_QUERY_CHARS:
         return JSONResponse({"message": "Query exceeds maximum allowed length."}, status_code=400)
 
-    provider = str(payload.get("provider") or "local").strip().lower()
+    provider = str(payload.get("provider") or "gemini").strip().lower()
     if provider not in SUPPORTED_PROVIDERS:
         return JSONResponse(
-            {"message": "Invalid provider. Choose 'local' or 'gemini'."},
+            {"message": "Invalid provider. Only 'gemini' is supported."},
             status_code=400,
         )
 
@@ -457,7 +454,7 @@ app = Starlette(routes=routes, middleware=middleware, lifespan=lifespan)
 
 if __name__ == "__main__":
     print(f"Starting PRAKRITI RAG pipeline server at http://{RAG_HOST}:{RAG_PORT}")
-    print(f"Providers: local ({LLM_MODEL}) | gemini ({GEMINI_MODEL}, BYOK)")
+    print(f"Provider: gemini ({GEMINI_MODEL}, BYOK)")
     print(f"Shared knowledge base: {KNOWLEDGE_BASE_DIR}")
     print(f"User chat documents & DB: {CHAT_DOCS_DIR}")
     uvicorn.run(app, host=RAG_HOST, port=RAG_PORT)

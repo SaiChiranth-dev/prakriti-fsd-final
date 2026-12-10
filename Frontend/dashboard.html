@@ -565,7 +565,7 @@
             <span class="user-badge" id="userBadge">Loading profile...</span>
             <span class="provider-badge hidden" id="activeProviderBadge"></span>
             <button type="button" class="header-btn end-chat-btn hidden" id="endChatBtn">End Chat</button>
-            <button type="button" class="header-btn hidden" id="clearChatBtn">Clear Saved Local Chats</button>
+            <button type="button" class="header-btn hidden" id="clearChatBtn">Clear Chat History</button>
             <a href="index.html" class="back-button" id="backHomeLink">← Back to Home</a>
             <button type="button" class="header-btn logout-btn" id="logoutBtn">Logout</button>
         </div>
@@ -586,27 +586,10 @@
         <div class="setup-card">
             <h2>Start a New Chat</h2>
             <p class="setup-subtitle">
-                Select a generation provider for this session. Both providers apply PRAKRITI's shared global guidelines and retrieve from the same knowledge base and uploaded documents.
+                Connect with Google Gemini API (BYOK) using PRAKRITI's shared global guidelines, knowledge base, and your uploaded documents.
             </p>
 
-            <div class="provider-options" role="radiogroup" aria-label="Generation Provider">
-                <label class="provider-option selected" id="localOptionCard">
-                    <input type="radio" name="providerChoice" value="local" checked>
-                    <div>
-                        <div class="provider-option-title">Local Model</div>
-                        <div class="provider-option-desc">Runs locally via Ollama (Qwen 2.5). No external API key required.</div>
-                    </div>
-                </label>
-                <label class="provider-option" id="geminiOptionCard">
-                    <input type="radio" name="providerChoice" value="gemini">
-                    <div>
-                        <div class="provider-option-title">Google Gemini API</div>
-                        <div class="provider-option-desc">Bring Your Own Key (BYOK) for this session only.</div>
-                    </div>
-                </label>
-            </div>
-
-            <div class="gemini-panel hidden" id="geminiConfigPanel">
+            <div class="gemini-panel" id="geminiConfigPanel">
                 <div class="gemini-panel-header">
                     <label for="geminiKeyInput">Gemini API Key</label>
                     <a class="gemini-studio-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get API Key (Google AI Studio) ↗</a>
@@ -648,10 +631,6 @@
     <script>
         (function initPrakritiPortal() {
             const newChatScreen = document.getElementById("newChatScreen");
-            const localOptionCard = document.getElementById("localOptionCard");
-            const geminiOptionCard = document.getElementById("geminiOptionCard");
-            const providerRadios = document.querySelectorAll('input[name="providerChoice"]');
-            const geminiConfigPanel = document.getElementById("geminiConfigPanel");
             const geminiKeyInput = document.getElementById("geminiKeyInput");
             const toggleKeyVisibilityBtn = document.getElementById("toggleKeyVisibilityBtn");
             const newChatError = document.getElementById("newChatError");
@@ -678,35 +657,16 @@
 
             const ALLOWED_EXTENSIONS = [".pdf", ".txt", ".docx"];
 
-            // Strictly in-memory session state (never stored in localStorage, sessionStorage, cookies, or IndexedDB)
+            // Strictly in-memory session state (API key is never stored in browser storage, cookies, or DB)
             const sessionState = {
                 active: false,
                 sessionId: 0,
-                provider: "local",
+                provider: "gemini",
                 geminiApiKey: "",
                 messages: [],
                 inFlightController: null,
                 isGenerating: false,
             };
-
-            function getSelectedProviderChoice() {
-                const checked = document.querySelector('input[name="providerChoice"]:checked');
-                return checked ? checked.value : "local";
-            }
-
-            function syncProviderSetupUI() {
-                const choice = getSelectedProviderChoice();
-                newChatError.textContent = "";
-                if (choice === "gemini") {
-                    geminiOptionCard.classList.add("selected");
-                    localOptionCard.classList.remove("selected");
-                    geminiConfigPanel.classList.remove("hidden");
-                } else {
-                    localOptionCard.classList.add("selected");
-                    geminiOptionCard.classList.remove("selected");
-                    geminiConfigPanel.classList.add("hidden");
-                }
-            }
 
             function setStatus(message, type = "error") {
                 chatStatus.textContent = message || "";
@@ -900,23 +860,19 @@
                     welcomeDiv.appendChild(heading);
 
                     const p1 = document.createElement("p");
-                    p1.textContent = sessionState.provider === "gemini"
-                        ? "Active session: Google Gemini API (BYOK). Your key is stored only in memory for this session."
-                        : "Active session: Local Model (Qwen 2.5 via Ollama).";
+                    p1.textContent = "Active session: Google Gemini API (BYOK). Your key is stored only in memory for this session.";
                     welcomeDiv.appendChild(p1);
 
                     const p2 = document.createElement("p");
                     p2.innerHTML = 'Click <strong>+</strong> below to upload <strong>.pdf</strong>, <strong>.txt</strong>, or <strong>.docx</strong> files into your processed chat documents.';
                     welcomeDiv.appendChild(p2);
 
-                    if (sessionState.provider === "local") {
-                        const loadBtn = document.createElement("button");
-                        loadBtn.type = "button";
-                        loadBtn.className = "load-history-btn";
-                        loadBtn.textContent = "Load Saved Local Chat History";
-                        loadBtn.addEventListener("click", loadSavedLocalHistory);
-                        welcomeDiv.appendChild(loadBtn);
-                    }
+                    const loadBtn = document.createElement("button");
+                    loadBtn.type = "button";
+                    loadBtn.className = "load-history-btn";
+                    loadBtn.textContent = "Load Saved Chat History";
+                    loadBtn.addEventListener("click", loadSavedChatHistory);
+                    welcomeDiv.appendChild(loadBtn);
 
                     chatArea.appendChild(welcomeDiv);
                 }
@@ -964,7 +920,7 @@
                     const date = new Date(createdAt);
                     const label = role === "user"
                         ? "You"
-                        : modelLabel || (sessionState.provider === "gemini" ? "PRAKRITI (Gemini)" : "PRAKRITI (Local Model)");
+                        : modelLabel || "PRAKRITI (Gemini)";
                     meta.textContent = `${label} • ${date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
                     messageDiv.appendChild(meta);
                 }
@@ -1103,12 +1059,12 @@
                 }
             }
 
-            async function loadSavedLocalHistory() {
-                if (!sessionState.active || sessionState.provider !== "local") {
+            async function loadSavedChatHistory() {
+                if (!sessionState.active) {
                     return;
                 }
                 const requestSessionId = sessionState.sessionId;
-                setStatus("Loading saved local chat history...", "info");
+                setStatus("Loading saved chat history...", "info");
                 try {
                     const chatData = await apiRequest("/api/chats");
                     if (!sessionState.active || sessionState.sessionId !== requestSessionId) {
@@ -1118,7 +1074,7 @@
                     sessionState.messages = [];
                     if (!chatData.messages || chatData.messages.length === 0) {
                         showWelcome();
-                        setStatus("No saved local chat history found.", "info");
+                        setStatus("No saved chat history found.", "info");
                     } else {
                         chatData.messages.forEach((msg) => {
                             sessionState.messages.push({ role: msg.role, content: msg.content });
@@ -1139,29 +1095,22 @@
 
             function startChatSession() {
                 newChatError.textContent = "";
-                const chosenProvider = getSelectedProviderChoice();
-
-                if (chosenProvider === "gemini") {
-                    const enteredKey = geminiKeyInput.value.trim();
-                    if (!enteredKey) {
-                        newChatError.textContent = "Please enter your Google Gemini API key to start a Gemini chat.";
-                        geminiKeyInput.focus();
-                        return;
-                    }
-                    if (enteredKey.length < 15 || /\s/.test(enteredKey)) {
-                        newChatError.textContent = "Please enter a valid Google Gemini API key (without spaces).";
-                        geminiKeyInput.focus();
-                        return;
-                    }
-                    sessionState.geminiApiKey = enteredKey;
-                    // Clear the DOM input immediately so the key is not left inside form controls
-                    geminiKeyInput.value = "";
-                    geminiKeyInput.type = "password";
-                    toggleKeyVisibilityBtn.textContent = "Show";
-                } else {
-                    sessionState.geminiApiKey = "";
-                    geminiKeyInput.value = "";
+                const enteredKey = geminiKeyInput.value.trim();
+                if (!enteredKey) {
+                    newChatError.textContent = "Please enter your Google Gemini API key to start a Gemini chat.";
+                    geminiKeyInput.focus();
+                    return;
                 }
+                if (enteredKey.length < 15 || /\s/.test(enteredKey)) {
+                    newChatError.textContent = "Please enter a valid Google Gemini API key (without spaces).";
+                    geminiKeyInput.focus();
+                    return;
+                }
+                sessionState.geminiApiKey = enteredKey;
+                // Clear the DOM input immediately so the key is not left inside form controls
+                geminiKeyInput.value = "";
+                geminiKeyInput.type = "password";
+                toggleKeyVisibilityBtn.textContent = "Show";
 
                 if (sessionState.inFlightController) {
                     sessionState.inFlightController.abort();
@@ -1169,23 +1118,15 @@
                 }
 
                 sessionState.sessionId += 1;
-                sessionState.provider = chosenProvider;
+                sessionState.provider = "gemini";
                 sessionState.messages = [];
                 sessionState.isGenerating = false;
                 sessionState.active = true;
 
-                activeProviderBadge.textContent =
-                    chosenProvider === "gemini"
-                        ? "Provider: Google Gemini API (BYOK)"
-                        : "Provider: Local Model (Qwen 2.5)";
+                activeProviderBadge.textContent = "Provider: Google Gemini API (BYOK)";
                 activeProviderBadge.classList.remove("hidden");
                 endChatBtn.classList.remove("hidden");
-
-                if (chosenProvider === "local") {
-                    clearChatBtn.classList.remove("hidden");
-                } else {
-                    clearChatBtn.classList.add("hidden");
-                }
+                clearChatBtn.classList.remove("hidden");
 
                 newChatScreen.classList.add("hidden");
                 chatArea.classList.remove("hidden");
@@ -1193,10 +1134,7 @@
                 chatArea.innerHTML = "";
                 setStatus("");
                 showWelcome();
-                messageInput.placeholder =
-                    chosenProvider === "gemini"
-                        ? "Ask PRAKRITI anything (Google Gemini BYOK + Shared RAG)..."
-                        : "Ask PRAKRITI anything (Local Qwen 2.5 + Shared RAG)...";
+                messageInput.placeholder = "Ask PRAKRITI anything (Google Gemini BYOK + Shared RAG)...";
                 messageInput.focus();
             }
 
@@ -1211,17 +1149,11 @@
                 sessionState.messages = [];
                 sessionState.isGenerating = false;
                 sessionState.active = false;
-                sessionState.provider = "local";
+                sessionState.provider = "gemini";
 
                 geminiKeyInput.value = "";
                 geminiKeyInput.type = "password";
                 toggleKeyVisibilityBtn.textContent = "Show";
-
-                const localRadio = document.querySelector('input[name="providerChoice"][value="local"]');
-                if (localRadio) {
-                    localRadio.checked = true;
-                }
-                syncProviderSetupUI();
 
                 chatArea.innerHTML = "";
                 messageInput.value = "";
@@ -1247,39 +1179,30 @@
                     return;
                 }
 
-                if (sessionState.provider === "gemini" && !sessionState.geminiApiKey) {
+                if (!sessionState.geminiApiKey) {
                     setStatus("Gemini API key is missing. End this chat and enter your key again.");
                     return;
                 }
 
                 const requestSessionId = sessionState.sessionId;
-                const requestProvider = sessionState.provider;
                 const controller = new AbortController();
                 sessionState.inFlightController = controller;
                 sessionState.isGenerating = true;
 
-                setStatus(
-                    requestProvider === "gemini"
-                        ? "Generating response with Google Gemini..."
-                        : "Generating response with Local Model (Qwen 2.5)...",
-                    "info"
-                );
+                setStatus("Generating response with Google Gemini...", "info");
                 sendButton.disabled = true;
                 sendButton.textContent = "Thinking...";
-
-                const requestHeaders = {};
-                if (requestProvider === "gemini") {
-                    requestHeaders["X-Gemini-Api-Key"] = sessionState.geminiApiKey;
-                }
 
                 try {
                     const data = await apiRequest("/api/chats", {
                         method: "POST",
-                        headers: requestHeaders,
+                        headers: {
+                            "X-Gemini-Api-Key": sessionState.geminiApiKey,
+                        },
                         signal: controller.signal,
                         body: JSON.stringify({
                             message,
-                            provider: requestProvider,
+                            provider: "gemini",
                             history: sessionState.messages,
                             useSavedHistory: false,
                         }),
@@ -1295,10 +1218,7 @@
                         { role: "assistant", content: data.assistantMessage.content }
                     );
 
-                    const providerModelLabel =
-                        requestProvider === "gemini"
-                            ? `PRAKRITI (${data.model || "Gemini"})`
-                            : `PRAKRITI (${data.model || "Qwen 2.5"})`;
+                    const providerModelLabel = `PRAKRITI (${data.model || "Gemini"})`;
 
                     appendMessage(data.userMessage.role, data.userMessage.content, data.userMessage.createdAt);
                     appendMessage(
@@ -1364,10 +1284,6 @@
                 }
             }
 
-            providerRadios.forEach((radio) => {
-                radio.addEventListener("change", syncProviderSetupUI);
-            });
-
             toggleKeyVisibilityBtn.addEventListener("click", () => {
                 if (geminiKeyInput.type === "password") {
                     geminiKeyInput.type = "text";
@@ -1400,7 +1316,7 @@
                     sessionState.messages = [];
                     chatArea.innerHTML = "";
                     showWelcome();
-                    setStatus("Saved local chat history cleared.", "info");
+                    setStatus("Saved chat history cleared.", "info");
                 } catch (err) {
                     setStatus(err.message || "Failed to clear chat history.");
                 }
@@ -1428,7 +1344,6 @@
             window.addEventListener("beforeunload", endChatSession);
 
             window.addEventListener("DOMContentLoaded", () => {
-                syncProviderSetupUI();
                 loadDashboard();
             });
 

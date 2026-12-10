@@ -2,11 +2,11 @@
 """
 PRAKRITI Dual-Store RAG Vector & Document Manager
 1. Shared Global System Prompt (rag-pipline/knowledge_base/system-wide-prompt.txt):
-   Authoritative system-level instructions loaded directly for ALL generation providers.
+   Authoritative system-level instructions loaded directly for Google Gemini.
    Excluded from vector chunking/retrieval so uploaded papers cannot override it.
 2. Shared Knowledge Base Documents (rag-pipline/knowledge_base/):
    Research papers and reference documents indexed in rag-pipline/chroma_db/
-   and retrieved identically for both Local Model and Gemini providers.
+   using ChromaDB's built-in ONNX MiniLM-L6-v2 embeddings.
 3. User Chat Documents (rag-pipline/chat_documents/):
    User-uploaded .pdf, .txt, .docx files processed first, then persisted alongside
    an SQLite metadata database (chat_documents.db) and ChromaDB (chat_documents/chroma_db/)
@@ -27,8 +27,8 @@ from pathlib import Path
 from typing import Any
 
 import chromadb
+from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
 from docx import Document as DocxDocument
-from langchain_ollama import OllamaEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
 
@@ -40,19 +40,18 @@ SYSTEM_WIDE_PROMPT_FILENAME = "system-wide-prompt.txt"
 SYSTEM_WIDE_PROMPT_PATH = KNOWLEDGE_BASE_DIR / SYSTEM_WIDE_PROMPT_FILENAME
 
 KB_CHROMA_DIR = BASE_DIR / "chroma_db"
-KB_MANIFEST_PATH = KB_CHROMA_DIR / "manifest.json"
-KB_COLLECTION_NAME = "prakriti_general_instructions"
+KB_MANIFEST_PATH = KB_CHROMA_DIR / "manifest_v2.json"
+KB_COLLECTION_NAME = "prakriti_general_instructions_v2"
 
 # 2. User-uploaded chat documents folder & database (processed files only)
 CHAT_DOCS_DIR = BASE_DIR / "chat_documents"
 CHAT_DB_PATH = CHAT_DOCS_DIR / "chat_documents.db"
 CHAT_CHROMA_DIR = CHAT_DOCS_DIR / "chroma_db"
-CHAT_COLLECTION_NAME = "prakriti_chat_documents"
+CHAT_COLLECTION_NAME = "prakriti_chat_documents_v2"
 
 SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".docx"}
 
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
-EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text:latest")
+EMBED_MODEL = os.getenv("PRAKRITI_EMBED_MODEL", "all-MiniLM-L6-v2")
 
 _kb_lock = threading.Lock()
 _chat_lock = threading.Lock()
@@ -60,7 +59,7 @@ _prompt_lock = threading.Lock()
 
 _kb_client: chromadb.PersistentClient | None = None
 _chat_client: chromadb.PersistentClient | None = None
-_embeddings: OllamaEmbeddings | None = None
+_embeddings: "_ChromaLocalEmbeddings | None" = None
 _prompt_cache: dict[str, Any] = {
     "mtime_ns": None,
     "size": None,
@@ -157,14 +156,28 @@ def clear_system_prompt_cache() -> None:
         _prompt_cache.update({"mtime_ns": None, "size": None, "content": None})
 
 
-def get_embeddings() -> OllamaEmbeddings:
-    """Return a singleton OllamaEmbeddings instance."""
+class _ChromaLocalEmbeddings:
+    """Thin adapter around ChromaDB's built-in DefaultEmbeddingFunction (no Ollama required)."""
+
+    def __init__(self) -> None:
+        self._ef = DefaultEmbeddingFunction()
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        vectors = self._ef(texts)
+        return [[float(x) for x in vec] for vec in vectors]
+
+    def embed_query(self, text: str) -> list[float]:
+        vectors = self._ef([text])
+        return [float(x) for x in vectors[0]]
+
+
+def get_embeddings() -> _ChromaLocalEmbeddings:
+    """Return a singleton built-in ChromaDB embedding instance."""
     global _embeddings
     if _embeddings is None:
-        _embeddings = OllamaEmbeddings(
-            model=EMBED_MODEL,
-            base_url=OLLAMA_BASE_URL,
-        )
+        _embeddings = _ChromaLocalEmbeddings()
     return _embeddings
 
 
@@ -726,6 +739,31 @@ def delete_chat_document(filename: str, user_id: str | None = "default") -> bool
         return existed
 
 
+def _backfill_user_chat_collection(safe_uid: str) -> int:
+    """Re-index any existing on-disk processed files into the v2 ChromaDB collection."""
+    with sqlite3.connect(str(CHAT_DB_PATH)) as conn:
+        rows = conn.execute(
+            "SELECT filename, stored_path FROM processed_files WHERE user_id = ?",
+            (safe_uid,),
+        ).fetchall()
+
+    if not rows:
+        return 0
+
+    for filename, stored_path in rows:
+        disk_path = CHAT_DOCS_DIR / stored_path
+        if not disk_path.is_file():
+            continue
+        try:
+            process_and_store_chat_document(filename, disk_path.read_bytes(), safe_uid)
+        except Exception:
+            continue
+
+    collection = get_chat_collection()
+    user_records = collection.get(where={"user_id": safe_uid}, include=[])
+    return len(user_records.get("ids") or [])
+
+
 def retrieve_chat_documents(
     query: str,
     user_id: str | None = "default",
@@ -743,7 +781,9 @@ def retrieve_chat_documents(
     user_records = collection.get(where={"user_id": safe_uid}, include=[])
     matching_count = len(user_records.get("ids") or [])
     if matching_count == 0:
-        return []
+        matching_count = _backfill_user_chat_collection(safe_uid)
+        if matching_count == 0:
+            return []
 
     embedder = get_embeddings()
     query_embedding = embedder.embed_query(clean_query)

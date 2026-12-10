@@ -1,0 +1,37 @@
+{
+  "FMCG Industry.pdf": {
+    "sha256": "ebde63aac546f4830c7a83eff11beb4963c7886b9b3b66087f3581798dbd035d",
+    "mtime_ns": 1796921263081484800,
+    "size": 1422149,
+    "chunks": 33,
+    "characters": 24675
+  },
+  "Petroleum Industry.pdf": {
+    "sha256": "caebb41d66f2063fbf19c0b8100937923a940ae78c91d75c544f95857675b5a9",
+    "mtime_ns": 1796921286795963700,
+    "size": 477410,
+    "chunks": 71,
+    "characters": 55557
+  },
+  "Steel Industry.pdf": {
+    "sha256": "c6965472107589867acfd5183e8e55924623a042b80c34d3b11984c3f439a1d6",
+    "mtime_ns": 1796921293898238500,
+    "size": 2911798,
+    "chunks": 77,
+    "characters": 59540
+  },
+  "Textile Industry.pdf": {
+    "sha256": "e8c1999429b5422b71bc5bf1d1d715720f6eccb31629a0a4da92a6a3742cf5b4",
+    "mtime_ns": 1796921274919834700,
+    "size": 1029642,
+    "chunks": 60,
+    "characters": 44677
+  },
+  "Waste Management Industry.pdf": {
+    "sha256": "2d668d2f7ea8258b4cd7601a9270966d33f2dea0277128fe1a4d6b8b6337b777",
+    "mtime_ns": 1796921254775535600,
+    "size": 1581846,
+    "chunks": 79,
+    "characters": 58631
+  }
+}

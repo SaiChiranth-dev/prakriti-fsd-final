@@ -12,49 +12,80 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: Arial, sans-serif;
+            font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
         }
         body {
             background: #f4f7f3;
+            color: #1d3527;
             height: 100vh;
             display: flex;
             flex-direction: column;
+            overflow: hidden;
         }
         .hidden {
             display: none !important;
         }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c2d4c2;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #92b296;
+        }
+
+        /* Header */
         header {
-            background: #174d32;
-            color: white;
-            padding: 16px 30px;
-            font-size: 20px;
-            font-weight: bold;
+            background: linear-gradient(135deg, #14432b 0%, #1d5c3b 100%);
+            color: #ffffff;
+            padding: 14px 28px;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: 0.01em;
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 12px;
+            box-shadow: 0 2px 10px rgba(20, 67, 43, 0.16);
+            z-index: 10;
+        }
+        .brand-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
         }
         .back-button {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 8px 16px;
-            font-size: 14px;
-            font-weight: bold;
-            color: white;
-            background: #246b45;
-            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 9px;
             text-decoration: none;
-            transition: background 0.2s;
+            transition: background 0.2s, transform 0.15s;
         }
         .back-button:hover {
-            background: #315d42;
+            background: rgba(255, 255, 255, 0.24);
         }
+
+        /* Knowledge Base Bar */
         .kb-bar {
-            background: #e7f0e7;
-            border-bottom: 1px solid #d0dfd0;
-            padding: 10px 30px;
+            background: #eaf2ea;
+            border-bottom: 1px solid #d2e0d2;
+            padding: 10px 28px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -82,9 +113,10 @@
             background: #ffffff;
             border: 1px solid #c6dac6;
             color: #174d32;
-            padding: 3px 10px;
+            padding: 4px 10px;
             border-radius: 999px;
             font-size: 12px;
+            box-shadow: 0 1px 2px rgba(23, 77, 50, 0.05);
         }
         .kb-doc-remove {
             border: none;
@@ -92,7 +124,7 @@
             color: #9f2d2d;
             font-weight: bold;
             cursor: pointer;
-            font-size: 13px;
+            font-size: 14px;
             line-height: 1;
             padding: 0 2px;
         }
@@ -100,25 +132,27 @@
             color: #b83b3b;
         }
         .kb-admin-badge {
-            background: #dceedd;
+            background: #d9ebd9;
             color: #174d32;
-            padding: 3px 10px;
+            padding: 4px 11px;
             border-radius: 999px;
             font-size: 12px;
+            font-weight: 600;
         }
         .kb-upload-btn {
             border: 1px solid #174d32;
             background: #ffffff;
             color: #174d32;
-            padding: 6px 12px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: bold;
+            padding: 7px 14px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            font-weight: 600;
             cursor: pointer;
-            transition: background 0.2s;
+            transition: background 0.2s, box-shadow 0.2s;
         }
         .kb-upload-btn:hover {
             background: #dceedd;
+            box-shadow: 0 2px 6px rgba(23, 77, 50, 0.1);
         }
         .kb-upload-btn:disabled {
             opacity: 0.6;
@@ -129,80 +163,37 @@
         .new-chat-screen {
             flex: 1;
             overflow-y: auto;
-            padding: 30px 20px;
+            padding: 32px 20px;
             display: flex;
             align-items: center;
             justify-content: center;
         }
         .setup-card {
             background: #ffffff;
-            border: 1px solid #d7e4d7;
-            border-radius: 14px;
-            padding: 28px;
+            border: 1px solid #d5e3d5;
+            border-radius: 18px;
+            padding: 32px;
             width: 100%;
-            max-width: 600px;
+            max-width: 580px;
             color: #1d3527;
+            box-shadow: 0 10px 30px rgba(23, 77, 50, 0.08);
         }
         .setup-card h2 {
             color: #174d32;
-            font-size: 24px;
+            font-size: 25px;
             margin-bottom: 8px;
         }
         .setup-subtitle {
             font-size: 14px;
-            color: #5b6d60;
-            line-height: 1.5;
-            margin-bottom: 20px;
-        }
-        .provider-options {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-        @media (max-width: 560px) {
-            .provider-options {
-                grid-template-columns: 1fr;
-            }
-        }
-        .provider-option {
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            border: 2px solid #d7e4d7;
-            background: #f9fbf9;
-            border-radius: 10px;
-            padding: 14px;
-            cursor: pointer;
-            transition: border-color 0.2s, background 0.2s;
-        }
-        .provider-option:hover {
-            border-color: #246b45;
-        }
-        .provider-option.selected {
-            border-color: #174d32;
-            background: #e7f0e7;
-        }
-        .provider-option input[type="radio"] {
-            margin-top: 3px;
-            accent-color: #174d32;
-        }
-        .provider-option-title {
-            font-weight: bold;
-            font-size: 15px;
-            color: #174d32;
-            margin-bottom: 4px;
-        }
-        .provider-option-desc {
-            font-size: 12px;
-            color: #5b6d60;
-            line-height: 1.4;
+            color: #55685b;
+            line-height: 1.55;
+            margin-bottom: 22px;
         }
         .gemini-panel {
-            background: #f4f7f3;
-            border: 1px solid #d0dfd0;
-            border-radius: 10px;
-            padding: 16px;
+            background: #f5f9f5;
+            border: 1px solid #d2e0d2;
+            border-radius: 12px;
+            padding: 18px;
             margin-bottom: 18px;
         }
         .gemini-panel-header {
@@ -211,18 +202,19 @@
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 8px;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
         }
         .gemini-panel-header label {
             font-size: 14px;
-            font-weight: bold;
+            font-weight: 700;
             color: #174d32;
         }
         .gemini-studio-link {
             font-size: 13px;
-            font-weight: bold;
+            font-weight: 600;
             color: #174d32;
             text-decoration: underline;
+            text-underline-offset: 2px;
         }
         .gemini-studio-link:hover {
             color: #246b45;
@@ -230,37 +222,40 @@
         .key-input-row {
             display: flex;
             gap: 8px;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
         }
         .key-input-row input {
             flex: 1;
-            padding: 10px 12px;
+            padding: 11px 13px;
             border: 1px solid #bfd1bf;
-            border-radius: 8px;
+            border-radius: 9px;
             font-size: 14px;
             background: #ffffff;
             outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
         }
         .key-input-row input:focus {
             border-color: #174d32;
+            box-shadow: 0 0 0 3px rgba(23, 77, 50, 0.12);
         }
         .toggle-key-btn {
             border: 1px solid #174d32;
             background: #ffffff;
             color: #174d32;
             padding: 0 14px;
-            border-radius: 8px;
+            border-radius: 9px;
             font-size: 13px;
-            font-weight: bold;
+            font-weight: 600;
             cursor: pointer;
+            transition: background 0.2s;
         }
         .toggle-key-btn:hover {
             background: #dceedd;
         }
         .byok-notice {
-            font-size: 12px;
+            font-size: 12.5px;
             color: #315d42;
-            line-height: 1.45;
+            line-height: 1.5;
         }
         .setup-error {
             font-size: 13px;
@@ -272,100 +267,153 @@
             width: 100%;
             padding: 13px 20px;
             border: none;
-            border-radius: 10px;
+            border-radius: 11px;
             background: #174d32;
-            color: white;
+            color: #ffffff;
             font-size: 15px;
-            font-weight: bold;
+            font-weight: 700;
             cursor: pointer;
-            transition: background 0.2s;
+            transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+            box-shadow: 0 4px 12px rgba(23, 77, 50, 0.18);
         }
         .start-chat-btn:hover {
             background: #246b45;
+            box-shadow: 0 6px 16px rgba(23, 77, 50, 0.24);
         }
 
         /* Active Chat View */
         .chat-area {
             flex: 1;
-            padding: 30px;
+            padding: 28px max(20px, calc((100% - 920px) / 2));
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 18px;
         }
         .welcome {
             text-align: center;
             margin: auto;
             color: #315d42;
-            max-width: 600px;
+            max-width: 580px;
+            background: #ffffff;
+            border: 1px solid #d5e3d5;
+            border-radius: 18px;
+            padding: 32px 28px;
+            box-shadow: 0 8px 24px rgba(23, 77, 50, 0.06);
         }
         .welcome h2 {
-            font-size: 28px;
+            color: #174d32;
+            font-size: 26px;
             margin-bottom: 10px;
         }
         .welcome p {
-            font-size: 15px;
-            color: #66776a;
+            font-size: 14.5px;
+            color: #5b6d60;
+            line-height: 1.55;
             margin-bottom: 8px;
         }
         .load-history-btn {
-            margin-top: 10px;
+            margin-top: 12px;
             border: 1px solid #174d32;
             background: #ffffff;
             color: #174d32;
-            padding: 8px 14px;
-            border-radius: 8px;
+            padding: 9px 16px;
+            border-radius: 9px;
             font-size: 13px;
-            font-weight: bold;
+            font-weight: 600;
             cursor: pointer;
+            transition: background 0.2s;
         }
         .load-history-btn:hover {
             background: #dceedd;
         }
         .message {
-            padding: 14px 18px;
-            border-radius: 12px;
-            max-width: 78%;
-            line-height: 1.6;
+            padding: 15px 19px;
+            border-radius: 14px;
+            line-height: 1.65;
             word-wrap: break-word;
             overflow-wrap: anywhere;
         }
         .user-message {
-            background: #dceedd;
+            background: linear-gradient(135deg, #174d32 0%, #246b45 100%);
+            color: #ffffff;
             align-self: flex-end;
-            color: #153624;
+            max-width: 74%;
+            border-radius: 16px 16px 4px 16px;
+            box-shadow: 0 3px 10px rgba(23, 77, 50, 0.14);
             white-space: pre-wrap;
+        }
+        .user-message .message-meta {
+            color: rgba(255, 255, 255, 0.78);
+            text-align: right;
         }
         .assistant-message {
             background: #ffffff;
-            border: 1px solid #d7e4d7;
+            border: 1px solid #d5e3d5;
+            border-left: 4px solid #174d32;
+            border-radius: 6px 16px 16px 16px;
             align-self: flex-start;
-            color: #24362b;
+            max-width: 90%;
+            width: 100%;
+            color: #213428;
+            box-shadow: 0 3px 12px rgba(23, 77, 50, 0.06);
+        }
+        .assistant-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #e9f1e9;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #174d32;
         }
         .system-notice {
             align-self: center;
             background: #e7f0e7;
             border: 1px solid #c6dac6;
             color: #174d32;
-            padding: 8px 14px;
+            padding: 7px 15px;
             border-radius: 999px;
-            font-size: 13px;
+            font-size: 12.5px;
             text-align: center;
             max-width: 85%;
         }
+
+        /* Formatted Assistant Response Typography */
+        .message-body {
+            font-size: 15px;
+            line-height: 1.68;
+        }
         .message-body p {
-            margin-bottom: 10px;
+            margin-bottom: 11px;
         }
         .message-body p:last-child {
             margin-bottom: 0;
         }
         .message-body h1,
-        .message-body h2,
+        .message-body h2 {
+            color: #174d32;
+            border-bottom: 1.5px solid #d7e4d7;
+            padding-bottom: 5px;
+            margin: 16px 0 10px;
+            line-height: 1.3;
+        }
+        .message-body h1 {
+            font-size: 1.24em;
+        }
+        .message-body h2 {
+            font-size: 1.12em;
+        }
         .message-body h3,
         .message-body h4 {
-            color: #174d32;
-            margin: 12px 0 6px;
-            line-height: 1.3;
+            color: #246b45;
+            margin: 13px 0 6px;
+            line-height: 1.35;
+            font-size: 1.02em;
         }
         .message-body h1:first-child,
         .message-body h2:first-child,
@@ -375,37 +423,53 @@
         }
         .message-body ul,
         .message-body ol {
-            margin: 8px 0 10px 22px;
+            margin: 8px 0 12px 22px;
+            padding-left: 4px;
         }
         .message-body li {
-            margin-bottom: 4px;
+            margin-bottom: 6px;
+        }
+        .message-body li > ul,
+        .message-body li > ol {
+            margin: 6px 0 4px 18px;
         }
         .message-body blockquote {
-            border-left: 3px solid #246b45;
-            padding-left: 12px;
-            color: #465c4d;
-            margin: 8px 0;
+            background: #f6faf6;
+            border-left: 4px solid #246b45;
+            border-radius: 0 8px 8px 0;
+            padding: 10px 14px;
+            color: #354c3d;
+            margin: 10px 0;
         }
         .message-body hr {
             border: none;
             border-top: 1px solid #d7e4d7;
-            margin: 12px 0;
+            margin: 16px 0;
+        }
+        .message-body a {
+            color: #174d32;
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+        .message-body a:hover {
+            color: #246b45;
         }
         .message-body code {
-            background: #f0f5f0;
+            background: #eef4ee;
             color: #174d32;
             padding: 2px 6px;
-            border-radius: 4px;
+            border-radius: 5px;
             font-family: Consolas, Monaco, monospace;
-            font-size: 0.9em;
+            font-size: 0.89em;
         }
         .message-body pre {
-            background: #f4f7f3;
-            border: 1px solid #d7e4d7;
-            border-radius: 8px;
-            padding: 12px;
+            background: #f4f8f4;
+            border: 1px solid #d5e3d5;
+            border-radius: 10px;
+            padding: 13px 15px;
             overflow-x: auto;
-            margin: 10px 0;
+            margin: 11px 0;
         }
         .message-body pre code {
             background: transparent;
@@ -413,72 +477,90 @@
             font-size: 13px;
             color: #1d3527;
         }
+        .message-body .table-wrap {
+            overflow-x: auto;
+            margin: 12px 0;
+            border: 1px solid #d2e0d2;
+            border-radius: 10px;
+            background: #ffffff;
+        }
         .message-body table {
             width: 100%;
             border-collapse: collapse;
-            margin: 10px 0;
-            font-size: 14px;
+            margin: 0;
+            font-size: 13.5px;
         }
         .message-body th,
         .message-body td {
-            border: 1px solid #d7e4d7;
-            padding: 6px 10px;
+            border-bottom: 1px solid #e1ece1;
+            border-right: 1px solid #e9f1e9;
+            padding: 9px 13px;
             text-align: left;
+            vertical-align: top;
+        }
+        .message-body th:last-child,
+        .message-body td:last-child {
+            border-right: none;
+        }
+        .message-body tbody tr:last-child td {
+            border-bottom: none;
         }
         .message-body th {
             background: #e7f0e7;
             color: #174d32;
+            font-weight: 700;
+        }
+        .message-body tbody tr:nth-child(even) {
+            background: #f8fbf8;
+        }
+        .message-body tbody tr:hover {
+            background: #f0f6f0;
         }
         .message-body .katex-display {
+            background: #f6faf6;
+            border: 1px solid #d7e4d7;
+            border-radius: 10px;
             overflow-x: auto;
             overflow-y: hidden;
-            padding: 6px 0;
-            margin: 8px 0;
+            padding: 12px 16px;
+            margin: 12px 0;
         }
         .message-meta {
             display: block;
             font-size: 11px;
             color: #66776a;
-            margin-top: 8px;
+            margin-top: 10px;
         }
+
+        /* Header Actions */
         .header-actions {
             display: flex;
             align-items: center;
             gap: 10px;
             flex-wrap: wrap;
         }
-        .user-badge,
-        .provider-badge {
+        .user-badge {
             font-size: 13px;
-            font-weight: normal;
+            font-weight: 500;
             background: rgba(255, 255, 255, 0.14);
-            padding: 6px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            padding: 6px 13px;
             border-radius: 999px;
-            color: #e7f0e7;
-        }
-        .provider-badge {
-            background: #246b45;
-            font-weight: bold;
+            color: #eef5ee;
         }
         .header-btn {
             border: none;
             cursor: pointer;
             padding: 8px 14px;
             font-size: 13px;
-            font-weight: bold;
-            border-radius: 8px;
-            color: white;
+            font-weight: 600;
+            border-radius: 9px;
+            color: #ffffff;
             background: #246b45;
             transition: background 0.2s;
         }
         .header-btn:hover {
-            background: #315d42;
-        }
-        .end-chat-btn {
-            background: #b5651d;
-        }
-        .end-chat-btn:hover {
-            background: #9a5315;
+            background: #2e7f54;
         }
         .logout-btn {
             background: #9f2d2d;
@@ -486,6 +568,8 @@
         .logout-btn:hover {
             background: #b83b3b;
         }
+
+        /* Composer Bar */
         .chat-status {
             text-align: center;
             font-size: 13px;
@@ -495,36 +579,46 @@
         }
         .chat-status.info {
             color: #174d32;
-            font-weight: bold;
+            font-weight: 600;
         }
         .bottom-area {
-            background: white;
-            padding: 16px 20px 20px;
-            border-top: 1px solid #ddd;
+            background: linear-gradient(to top, #f4f7f3 80%, rgba(244, 247, 243, 0));
+            padding: 8px 20px 18px;
         }
         .chat-box {
             display: flex;
             align-items: center;
-            gap: 12px;
-            max-width: 900px;
-            margin: auto;
+            gap: 10px;
+            max-width: 920px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1.5px solid #cfe0cf;
+            border-radius: 18px;
+            padding: 8px 10px;
+            box-shadow: 0 6px 20px rgba(23, 77, 50, 0.08);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .chat-box:focus-within {
+            border-color: #174d32;
+            box-shadow: 0 6px 24px rgba(23, 77, 50, 0.16);
         }
         .plus-button {
-            width: 45px;
-            height: 45px;
+            width: 42px;
+            height: 42px;
             border: none;
-            border-radius: 50%;
+            border-radius: 12px;
             background: #e7f0e7;
             color: #174d32;
-            font-size: 27px;
+            font-size: 24px;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            flex-shrink: 0;
             transition: background 0.2s;
         }
         .plus-button:hover {
-            background: #dceedd;
+            background: #d5e9d5;
         }
         .plus-button:disabled {
             opacity: 0.6;
@@ -532,22 +626,27 @@
         }
         textarea {
             flex: 1;
-            height: 50px;
-            padding: 15px;
-            border: 1px solid #ccc;
-            border-radius: 12px;
+            height: 44px;
+            padding: 10px 6px;
+            border: none;
+            background: transparent;
             resize: none;
             outline: none;
             font-size: 15px;
+            line-height: 1.45;
+            color: #1d3527;
         }
         .send-button {
-            padding: 14px 22px;
+            padding: 11px 20px;
             border: none;
-            border-radius: 10px;
+            border-radius: 12px;
             background: #174d32;
-            color: white;
+            color: #ffffff;
             cursor: pointer;
-            font-size: 15px;
+            font-size: 14.5px;
+            font-weight: 600;
+            flex-shrink: 0;
+            transition: background 0.2s;
         }
         .send-button:hover {
             background: #246b45;
@@ -556,15 +655,50 @@
             opacity: 0.65;
             cursor: not-allowed;
         }
+
+        /* Responsive Mobile Styling */
+        @media (max-width: 680px) {
+            header {
+                padding: 12px 16px;
+                font-size: 17px;
+            }
+            .kb-bar {
+                padding: 10px 16px;
+            }
+            .setup-card {
+                padding: 22px 18px;
+                border-radius: 14px;
+            }
+            .chat-area {
+                padding: 18px 12px;
+                gap: 14px;
+            }
+            .user-message {
+                max-width: 88%;
+            }
+            .assistant-message {
+                max-width: 100%;
+                padding: 13px 14px;
+            }
+            .bottom-area {
+                padding: 6px 12px 14px;
+            }
+            .chat-box {
+                padding: 6px 8px;
+                border-radius: 15px;
+            }
+            .send-button {
+                padding: 10px 15px;
+                font-size: 14px;
+            }
+        }
     </style>
 </head>
 <body>
     <header>
-        <span>🌿 PRAKRITI — Factory Portal</span>
+        <span class="brand-title">🌿 PRAKRITI — Factory Portal</span>
         <div class="header-actions">
             <span class="user-badge" id="userBadge">Loading profile...</span>
-            <span class="provider-badge hidden" id="activeProviderBadge"></span>
-            <button type="button" class="header-btn end-chat-btn hidden" id="endChatBtn">End Chat</button>
             <button type="button" class="header-btn hidden" id="clearChatBtn">Clear Chat History</button>
             <a href="index.html" class="back-button" id="backHomeLink">← Back to Home</a>
             <button type="button" class="header-btn logout-btn" id="logoutBtn">Logout</button>
@@ -606,7 +740,7 @@
                     <button type="button" class="toggle-key-btn" id="toggleKeyVisibilityBtn">Show</button>
                 </div>
                 <p class="byok-notice">
-                    <strong>BYOK &amp; Temporary Key Notice:</strong> You are supplying your own Gemini API key. It is held only in temporary page memory for this active session and sent in request headers to the PRAKRITI backend for processing. It is never stored in browser storage, cookies, or databases, and is cleared when you click <strong>End Chat</strong>, refresh, or close this tab.
+                    <strong>BYOK &amp; Temporary Key Notice:</strong> You are supplying your own Gemini API key. It is held only in temporary page memory for this active session and sent in request headers to the PRAKRITI backend for processing. It is never stored in browser storage, cookies, or databases, and is cleared automatically when you refresh, return home, log out, or close this tab.
                 </p>
             </div>
 
@@ -622,7 +756,7 @@
         <div class="chat-box">
             <input type="file" id="docUploadInput" accept=".pdf,.txt,.docx" multiple hidden>
             <button class="plus-button" id="uploadPlusBtn" type="button" title="Upload .pdf, .txt, or .docx document">+</button>
-            <textarea id="messageInput" placeholder="Ask PRAKRITI anything..."></textarea>
+            <textarea id="messageInput" placeholder="ASK Prakriti..."></textarea>
             <button class="send-button" id="sendButton" type="button">Send</button>
         </div>
     </div>
@@ -642,8 +776,6 @@
             const sendButton = document.getElementById("sendButton");
             const chatStatus = document.getElementById("chatStatus");
             const userBadge = document.getElementById("userBadge");
-            const activeProviderBadge = document.getElementById("activeProviderBadge");
-            const endChatBtn = document.getElementById("endChatBtn");
             const clearChatBtn = document.getElementById("clearChatBtn");
             const backHomeLink = document.getElementById("backHomeLink");
             const logoutBtn = document.getElementById("logoutBtn");
@@ -683,10 +815,110 @@
             }
 
             function applyInlineMarkdown(escapedLine) {
-                return escapedLine
-                    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-                    .replace(/__(.+?)__/g, "<strong>$1</strong>")
-                    .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>");
+                const links = [];
+                let line = String(escapedLine || "");
+
+                const storeLink = (url, labelHtml) => {
+                    const idx = links.length;
+                    links.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${labelHtml}</a>`);
+                    return `@@LINK_${idx}@@`;
+                };
+
+                const formatFormattingOnly = (str) =>
+                    str
+                        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+                        .replace(/__(.+?)__/g, "<strong>$1</strong>")
+                        .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>");
+
+                // Safe markdown links: [label](http://... or https://...)
+                line = line.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label, url) =>
+                    storeLink(url, formatFormattingOnly(label))
+                );
+
+                // Safe bare http:// or https:// URLs
+                line = line.replace(/(^|[\s(])(https?:\/\/[^\s<>()]+?)(?=[.,;:!?)]*(?:\s|$))/g, (_m, prefix, url) =>
+                    `${prefix}${storeLink(url, url)}`
+                );
+
+                line = formatFormattingOnly(line);
+                return line.replace(/@@LINK_(\d+)@@/g, (_m, idx) => links[Number(idx)] || "");
+            }
+
+            function buildNestedListHtml(listLines) {
+                const getIndent = (ws) => ws.replace(/\t/g, "    ").length;
+                const itemRegex = /^(\s*)([-*]|\d+\.)\s+(.*)$/;
+                const completedTopFrames = [];
+                const stack = [];
+
+                const renderFrame = (frame) => {
+                    const tag = frame.type;
+                    const startAttr = tag === "ol" && frame.start && frame.start !== 1 ? ` start="${frame.start}"` : "";
+                    const itemsHtml = frame.items
+                        .map((item) => `<li>${item.html}${item.sublists.join("")}</li>`)
+                        .join("");
+                    return `<${tag}${startAttr}>${itemsHtml}</${tag}>`;
+                };
+
+                const closeTopFrame = () => {
+                    const closed = stack.pop();
+                    if (stack.length > 0) {
+                        const parent = stack[stack.length - 1];
+                        if (parent.items.length > 0) {
+                            parent.items[parent.items.length - 1].sublists.push(renderFrame(closed));
+                        }
+                    } else {
+                        completedTopFrames.push(renderFrame(closed));
+                    }
+                };
+
+                for (const rawLine of listLines) {
+                    if (!rawLine.trim()) {
+                        continue;
+                    }
+                    const match = rawLine.match(itemRegex);
+                    if (match) {
+                        const indent = getIndent(match[1]);
+                        const isOrdered = /^\d+\./.test(match[2]);
+                        const type = isOrdered ? "ol" : "ul";
+                        const startNum = isOrdered ? Number.parseInt(match[2], 10) : 1;
+                        const html = applyInlineMarkdown(match[3].trim());
+
+                        if (stack.length === 0) {
+                            stack.push({ type, indent, start: startNum, items: [{ html, sublists: [] }] });
+                            continue;
+                        }
+
+                        if (indent > stack[stack.length - 1].indent) {
+                            stack.push({ type, indent, start: startNum, items: [{ html, sublists: [] }] });
+                            continue;
+                        }
+
+                        while (stack.length > 1 && indent < stack[stack.length - 1].indent) {
+                            closeTopFrame();
+                        }
+
+                        const top = stack[stack.length - 1];
+                        if (indent > top.indent) {
+                            stack.push({ type, indent, start: startNum, items: [{ html, sublists: [] }] });
+                        } else if (top.type === type) {
+                            top.items.push({ html, sublists: [] });
+                        } else {
+                            closeTopFrame();
+                            stack.push({ type, indent, start: startNum, items: [{ html, sublists: [] }] });
+                        }
+                    } else if (stack.length > 0) {
+                        const top = stack[stack.length - 1];
+                        if (top.items.length > 0) {
+                            top.items[top.items.length - 1].html += `<br>${applyInlineMarkdown(rawLine.trim())}`;
+                        }
+                    }
+                }
+
+                while (stack.length > 0) {
+                    closeTopFrame();
+                }
+
+                return completedTopFrames.join("");
             }
 
             function formatMarkdownWithLatex(rawText) {
@@ -734,6 +966,8 @@
 
                 const lines = text.split("\n");
                 const htmlParts = [];
+                const listItemRegex = /^(\s*)([-*]|\d+\.)\s+/;
+                const getIndent = (ws) => ws.replace(/\t/g, "    ").length;
                 let i = 0;
 
                 while (i < lines.length) {
@@ -794,25 +1028,66 @@
                         const tbody = bodyRows.length
                             ? `<tbody>${bodyRows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>`
                             : "";
-                        htmlParts.push(`<table>${thead}${tbody}</table>`);
+                        htmlParts.push(`<div class="table-wrap"><table>${thead}${tbody}</table></div>`);
                         continue;
                     }
-                    if (/^[-*]\s+/.test(trimmed)) {
-                        const items = [];
-                        while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
-                            items.push(`<li>${applyInlineMarkdown(lines[i].trim().replace(/^[-*]\s+/, ""))}</li>`);
-                            i += 1;
+                    const listStartMatch = line.match(listItemRegex);
+                    if (listStartMatch) {
+                        const baseIndent = getIndent(listStartMatch[1]);
+                        const topType = /^\d+\./.test(listStartMatch[2]) ? "ol" : "ul";
+                        const listLines = [line];
+                        i += 1;
+
+                        while (i < lines.length) {
+                            const nextLine = lines[i];
+                            const nextTrimmed = nextLine.trim();
+
+                            if (!nextTrimmed) {
+                                let k = i + 1;
+                                while (k < lines.length && !lines[k].trim()) {
+                                    k += 1;
+                                }
+                                if (k >= lines.length) {
+                                    break;
+                                }
+                                const afterBlankMatch = lines[k].match(listItemRegex);
+                                if (afterBlankMatch) {
+                                    const afterIndent = getIndent(afterBlankMatch[1]);
+                                    const afterType = /^\d+\./.test(afterBlankMatch[2]) ? "ol" : "ul";
+                                    if (afterIndent > baseIndent || (afterIndent === baseIndent && afterType === topType)) {
+                                        i = k;
+                                        continue;
+                                    }
+                                }
+                                break;
+                            }
+
+                            const nextItemMatch = nextLine.match(listItemRegex);
+                            if (nextItemMatch) {
+                                const nextIndent = getIndent(nextItemMatch[1]);
+                                const nextType = /^\d+\./.test(nextItemMatch[2]) ? "ol" : "ul";
+                                if (nextIndent > baseIndent || (nextIndent === baseIndent && nextType === topType)) {
+                                    listLines.push(nextLine);
+                                    i += 1;
+                                    continue;
+                                }
+                                break;
+                            }
+
+                            const nextIndent = getIndent(nextLine.match(/^(\s*)/)[1]);
+                            if (
+                                nextIndent > baseIndent &&
+                                !/^(#{1,4}\s+|&gt;\s+|(-{3,}|\*{3,})$|@@CODEBLOCK_\d+@@$)/.test(nextTrimmed)
+                            ) {
+                                listLines.push(nextLine);
+                                i += 1;
+                                continue;
+                            }
+
+                            break;
                         }
-                        htmlParts.push(`<ul>${items.join("")}</ul>`);
-                        continue;
-                    }
-                    if (/^\d+\.\s+/.test(trimmed)) {
-                        const items = [];
-                        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-                            items.push(`<li>${applyInlineMarkdown(lines[i].trim().replace(/^\d+\.\s+/, ""))}</li>`);
-                            i += 1;
-                        }
-                        htmlParts.push(`<ol>${items.join("")}</ol>`);
+
+                        htmlParts.push(buildNestedListHtml(listLines));
                         continue;
                     }
 
@@ -903,6 +1178,11 @@
                 messageDiv.className = `message ${role === "user" ? "user-message" : "assistant-message"}`;
 
                 if (role === "assistant") {
+                    const headerBar = document.createElement("div");
+                    headerBar.className = "assistant-header";
+                    headerBar.textContent = "🌿 PRAKRITI";
+                    messageDiv.appendChild(headerBar);
+
                     const bodyDiv = document.createElement("div");
                     bodyDiv.className = "message-body";
                     bodyDiv.innerHTML = formatMarkdownWithLatex(content);
@@ -1123,9 +1403,6 @@
                 sessionState.isGenerating = false;
                 sessionState.active = true;
 
-                activeProviderBadge.textContent = "Provider: Google Gemini API (BYOK)";
-                activeProviderBadge.classList.remove("hidden");
-                endChatBtn.classList.remove("hidden");
                 clearChatBtn.classList.remove("hidden");
 
                 newChatScreen.classList.add("hidden");
@@ -1134,7 +1411,7 @@
                 chatArea.innerHTML = "";
                 setStatus("");
                 showWelcome();
-                messageInput.placeholder = "Ask PRAKRITI anything (Google Gemini BYOK + Shared RAG)...";
+                messageInput.placeholder = "ASK Prakriti...";
                 messageInput.focus();
             }
 
@@ -1161,9 +1438,6 @@
                 sendButton.disabled = false;
                 sendButton.textContent = "Send";
 
-                activeProviderBadge.textContent = "";
-                activeProviderBadge.classList.add("hidden");
-                endChatBtn.classList.add("hidden");
                 clearChatBtn.classList.add("hidden");
                 chatArea.classList.add("hidden");
                 bottomArea.classList.add("hidden");
@@ -1180,7 +1454,7 @@
                 }
 
                 if (!sessionState.geminiApiKey) {
-                    setStatus("Gemini API key is missing. End this chat and enter your key again.");
+                    setStatus("Gemini API key is missing. Refresh the page and enter your key again.");
                     return;
                 }
 
@@ -1302,7 +1576,6 @@
                 }
             });
 
-            endChatBtn.addEventListener("click", endChatSession);
             sendButton.addEventListener("click", sendMessage);
 
             uploadPlusBtn.addEventListener("click", () => docUploadInput.click());

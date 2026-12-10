@@ -8,7 +8,11 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body class="home-page">
-    
+    <div class="bg-video-wrap" aria-hidden="true">
+        <video class="bg-video" autoplay muted loop playsinline preload="auto" tabindex="-1">
+            <source src="assets/background.mp4" type="video/mp4">
+        </video>
+    </div>
     <header class="site-header">
         <a class="brand" href="index.html" aria-label="PRAKRITI home">
             <span class="brand-mark">🌿</span>
@@ -170,6 +174,16 @@
 
     <script src="auth.js"></script>
     <script>
+        (function ensureBackgroundVideo() {
+            const bgVideo = document.querySelector('.bg-video');
+            if (!bgVideo) return;
+            bgVideo.muted = true;
+            const playPromise = bgVideo.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => {});
+            }
+        })();
+
         (function initAuthModal() {
             const modal = document.getElementById('authModal');
             const openLoginBtn = document.getElementById('openLoginBtn');
